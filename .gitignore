@@ -1,0 +1,110 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# The .vscode folder contains launch configuration and tasks you configure in
+# VS Code which you may wish to be included in version control, so this line
+# is commented out by default.
+#.vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# ─── Exclusiones específicas del proyecto de tesis ─────────────────────────
+# Secretos de Firebase: NUNCA deben subirse a repos públicos
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
+lib/firebase_options.dart
+
+# Truststore Java específico del proyecto: lo genera el script de setup
+# (`python` o `keytool` con los certs de Windows), no se necesita en repo
+android/thesis-cacerts.jks
+android/thesis-cacerts.jks.backup
+android/cacerts.backup
+
+# Archivos de configuración local
+local.properties
+**/local.properties
+
+# Repositorio Maven local con AAR pre-descargados (regenerable)
+# Lo dejamos COMENTADO porque puede ser útil para reproducir el build SSL
+# en máquinas con problemas de red. Descomentar si se prefiere excluir:
+# android/local-maven-repo/
+
+# Archivos temporales y de pruebas
+*.tmp
+*.temp
+.flutter-plugins
+*.lock.bak
+
+# Archivos de captura de pantalla generados durante pruebas
+# (las que SÍ se subirán al PDF van en /docs/screenshots, no acá)
+test-screenshots/
+*.adb-screencap.png
+
+# Logs de Gradle
+**/gradle/wrapper/gradle-wrapper.jar.bak
+.gradle/
+
+# OS specific
+Thumbs.db
+desktop.ini
+
+# Build outputs específicos de Flutter
+**/build/
+**/.dart_tool/
+
+# Macros generados (no se versiona)
+.flutter_settings
+
+# Private thesis artifacts and generated deliverables
+_tesis_work/
+*.docx
+*.doc
+*.pdf
+*.apk
+*.aab
+
+# Environment files and signing/API secrets
+.env
+.env.*
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+android/key.properties
