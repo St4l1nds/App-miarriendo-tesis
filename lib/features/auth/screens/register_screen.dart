@@ -111,7 +111,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   label: 'Correo Electrónico',
                   icon: Icons.email_outlined,
                   keyboardType: TextInputType.emailAddress,
-                  validator: (v) => !v!.contains('@') ? 'Correo inválido' : null,
+                  validator: (v) =>
+                      !v!.contains('@') ? 'Correo inválido' : null,
                 ),
                 const SizedBox(height: 20),
                 _buildInput(
@@ -119,7 +120,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   label: 'Contraseña',
                   icon: Icons.lock_outline_rounded,
                   isPassword: true,
-                  validator: (v) => AuthSecurityPolicy.validatePassword(v ?? ''),
+                  validator: (v) =>
+                      AuthSecurityPolicy.validatePassword(v ?? ''),
                 ),
                 const SizedBox(height: 40),
                 SizedBox(

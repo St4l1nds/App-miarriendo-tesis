@@ -14,7 +14,7 @@ class PaymentsProvider extends ChangeNotifier {
   StreamSubscription<List<PaymentModel>>? _subscription;
 
   PaymentsProvider({PaymentsService? service})
-      : _service = service ?? PaymentsService() {
+    : _service = service ?? PaymentsService() {
     _init();
   }
 
@@ -44,7 +44,7 @@ class PaymentsProvider extends ChangeNotifier {
   /// Además filtra documentos huérfanos (residentId vacío).
   /// El filtro por residente activo se aplica en la capa de UI (payments_screen).
   List<PaymentModel> get pendingPayments {
-    final paidLoose  = <String>{};
+    final paidLoose = <String>{};
     final paidStrict = <String>{};
 
     for (final p in _payments) {
@@ -67,7 +67,7 @@ class PaymentsProvider extends ChangeNotifier {
       // app base mediante manualDebtApplications en el pago padre.
       if (type == 'MANUAL_DEBT' || p.isManualAdjustment) return false;
 
-      final monthKey  = '${p.residentId}_${p.dueDate.year}_${p.dueDate.month}';
+      final monthKey = '${p.residentId}_${p.dueDate.year}_${p.dueDate.month}';
       final strictKey = '${monthKey}_${(p.amount * 100).round()}';
 
       // MONTHLY_RENT (app base): cualquier pago del mes lo cancela.
@@ -147,13 +147,13 @@ class PaymentsProvider extends ChangeNotifier {
     String? description,
   }) async {
     await _service.payCharge(
-      charge:       charge,
-      resident:     resident,
-      paidDate:     paidDate,
-      paymentType:  paymentType,
-      amountPaid:   amountPaid,
+      charge: charge,
+      resident: resident,
+      paidDate: paidDate,
+      paymentType: paymentType,
+      amountPaid: amountPaid,
       paymentMethod: paymentMethod,
-      description:  description,
+      description: description,
     );
   }
 

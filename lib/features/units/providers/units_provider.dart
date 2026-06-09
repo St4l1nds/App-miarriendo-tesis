@@ -28,7 +28,7 @@ class UnitsProvider extends ChangeNotifier {
   StreamSubscription<List<Map<String, dynamic>>>? _propertiesSubscription;
 
   UnitsProvider({UnitsService? service})
-      : _service = service ?? UnitsService() {
+    : _service = service ?? UnitsService() {
     _init();
   }
 
@@ -38,8 +38,9 @@ class UnitsProvider extends ChangeNotifier {
   /// Los de la tesis aparecen primero.
   List<UnitModel> get units {
     final thesisIds = _thesisUnits.map((u) => u.id).toSet();
-    final baseFiltered =
-        _baseUnits.where((u) => !thesisIds.contains(u.id)).toList();
+    final baseFiltered = _baseUnits
+        .where((u) => !thesisIds.contains(u.id))
+        .toList();
     return [..._thesisUnits, ...baseFiltered];
   }
 
@@ -56,9 +57,7 @@ class UnitsProvider extends ChangeNotifier {
       units.where((u) => u.locationId == locationId).toList();
 
   List<UnitModel> availableUnitsForLocation(String locationId) =>
-      units
-          .where((u) => u.locationId == locationId && u.isAvailable)
-          .toList();
+      units.where((u) => u.locationId == locationId && u.isAvailable).toList();
 
   /// Devuelve [true] si la unidad proviene de la colección [properties]
   /// (app base) y no de [units] (tesis). Estas unidades son de solo lectura.
@@ -85,20 +84,22 @@ class UnitsProvider extends ChangeNotifier {
     );
 
     // 2. Colección base app: 'properties'
-    _propertiesSubscription = _sync.watchCollection('properties').listen(
-      (docs) {
-        _baseUnits = docs
-            .map(_propertyDocToUnit)
-            .where((u) => u.id.isNotEmpty && u.name.isNotEmpty)
-            .toList();
-        _baseUnitIds = _baseUnits.map((u) => u.id).toSet();
-        notifyListeners();
-      },
-      onError: (_) {
-        // Silencioso: si no hay acceso a properties, el catálogo muestra
-        // solo las unidades de la colección 'units'.
-      },
-    );
+    _propertiesSubscription = _sync
+        .watchCollection('properties')
+        .listen(
+          (docs) {
+            _baseUnits = docs
+                .map(_propertyDocToUnit)
+                .where((u) => u.id.isNotEmpty && u.name.isNotEmpty)
+                .toList();
+            _baseUnitIds = _baseUnits.map((u) => u.id).toSet();
+            notifyListeners();
+          },
+          onError: (_) {
+            // Silencioso: si no hay acceso a properties, el catálogo muestra
+            // solo las unidades de la colección 'units'.
+          },
+        );
   }
 
   // ─── Mutation methods (solo para unidades de la tesis) ────────────────────

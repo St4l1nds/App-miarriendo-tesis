@@ -152,8 +152,9 @@ class DemoDataSeeder {
       r.accountBalance = result.balance;
 
       // Documento del residente.
-      final residentRef =
-          _db.collection(AppConstants.residentsCollection).doc(r.id);
+      final residentRef = _db
+          .collection(AppConstants.residentsCollection)
+          .doc(r.id);
       batch.set(residentRef, {
         'name': r.name,
         'phone': r.phone,
@@ -200,8 +201,9 @@ class DemoDataSeeder {
           'amount': p.amount,
           'amountPaid': p.amountPaid,
           'dueDate': Timestamp.fromDate(p.dueDate),
-          'paidDate':
-              p.paidDate != null ? Timestamp.fromDate(p.paidDate!) : null,
+          'paidDate': p.paidDate != null
+              ? Timestamp.fromDate(p.paidDate!)
+              : null,
           'sortDate': Timestamp.fromDate(sortDate),
           'isPaid': p.isPaid,
           'proofUrl': null,
@@ -316,7 +318,8 @@ class DemoDataSeeder {
               paymentType: 'PARTIAL',
               statusLabel: 'ABONO PARCIAL',
               balanceAfterPayment: -restante,
-              description: 'Abono parcial arriendo ${_monthName(dueMes)} '
+              description:
+                  'Abono parcial arriendo ${_monthName(dueMes)} '
                   '${dueMes.year} (\$${abono.toStringAsFixed(0)} de '
                   '\$${price.toStringAsFixed(0)})',
             ),
@@ -330,7 +333,8 @@ class DemoDataSeeder {
               paymentType: 'CHARGE',
               statusLabel: _statusForUnpaid(dueRestante, now),
               balanceAfterPayment: -restante,
-              description: 'Saldo pendiente arriendo ${_monthName(dueMes)} '
+              description:
+                  'Saldo pendiente arriendo ${_monthName(dueMes)} '
                   '${dueMes.year}',
             ),
           ],
@@ -374,7 +378,8 @@ class DemoDataSeeder {
               paymentType: 'FULL',
               statusLabel: 'PAGADO',
               balanceAfterPayment: 0,
-              description: 'Arriendo ${_monthName(dueCurrent)} '
+              description:
+                  'Arriendo ${_monthName(dueCurrent)} '
                   '${dueCurrent.year}',
             ),
             // Anticipo del próximo mes (SALDO A FAVOR).
@@ -387,7 +392,8 @@ class DemoDataSeeder {
               paymentType: 'ADVANCE',
               statusLabel: 'SALDO A FAVOR',
               balanceAfterPayment: price,
-              description: 'Anticipo arriendo ${_monthName(dueNext)} '
+              description:
+                  'Anticipo arriendo ${_monthName(dueNext)} '
                   '${dueNext.year}',
             ),
           ],
@@ -416,10 +422,7 @@ class DemoDataSeeder {
 
       // ── Buen historial (3 pagos completos consecutivos) ─────────────────
       case _Scenario.buenHistorial:
-        return (
-          payments: [full(3, 0), full(2, 0), full(1, 0)],
-          balance: 0,
-        );
+        return (payments: [full(3, 0), full(2, 0), full(1, 0)], balance: 0);
     }
   }
 
@@ -453,8 +456,18 @@ class DemoDataSeeder {
 
   String _monthName(DateTime d) {
     const months = [
-      'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
-      'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+      'enero',
+      'febrero',
+      'marzo',
+      'abril',
+      'mayo',
+      'junio',
+      'julio',
+      'agosto',
+      'septiembre',
+      'octubre',
+      'noviembre',
+      'diciembre',
     ];
     return months[d.month - 1];
   }

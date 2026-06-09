@@ -82,8 +82,9 @@ class _AddEditResidentScreenState extends State<AddEditResidentScreen> {
                   label: 'Nombre completo *',
                   hint: 'Ej: Juan Pérez',
                   icon: Icons.person_outline,
-                  validator: (v) =>
-                      v?.trim().isEmpty == true ? 'El nombre es obligatorio' : null,
+                  validator: (v) => v?.trim().isEmpty == true
+                      ? 'El nombre es obligatorio'
+                      : null,
                 ),
                 const SizedBox(height: 14),
                 _Field(
@@ -92,8 +93,9 @@ class _AddEditResidentScreenState extends State<AddEditResidentScreen> {
                   hint: 'Ej: 0991234567',
                   icon: Icons.phone_outlined,
                   keyboardType: TextInputType.phone,
-                  validator: (v) =>
-                      v?.trim().isEmpty == true ? 'El teléfono es obligatorio' : null,
+                  validator: (v) => v?.trim().isEmpty == true
+                      ? 'El teléfono es obligatorio'
+                      : null,
                 ),
                 const SizedBox(height: 14),
                 _Field(
@@ -101,8 +103,9 @@ class _AddEditResidentScreenState extends State<AddEditResidentScreen> {
                   label: 'Cédula / ID *',
                   hint: 'Ej: 1712345678',
                   icon: Icons.badge_outlined,
-                  validator: (v) =>
-                      v?.trim().isEmpty == true ? 'La cédula/ID es obligatoria' : null,
+                  validator: (v) => v?.trim().isEmpty == true
+                      ? 'La cédula/ID es obligatoria'
+                      : null,
                 ),
                 const SizedBox(height: 14),
                 _Field(
@@ -123,7 +126,9 @@ class _AddEditResidentScreenState extends State<AddEditResidentScreen> {
                   label: 'Monto total de garantía',
                   hint: '0.00',
                   icon: Icons.security_outlined,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   validator: (v) {
                     if (v == null || v.trim().isEmpty) return null;
                     if (double.tryParse(v.trim()) == null) {
@@ -184,8 +189,7 @@ class _AddEditResidentScreenState extends State<AddEditResidentScreen> {
     setState(() => _isSaving = true);
     try {
       final provider = context.read<ResidentsProvider>();
-      final deposit =
-          double.tryParse(_depositController.text.trim()) ?? 0.0;
+      final deposit = double.tryParse(_depositController.text.trim()) ?? 0.0;
 
       if (_isEditing) {
         final updated = widget.resident!.copyWith(

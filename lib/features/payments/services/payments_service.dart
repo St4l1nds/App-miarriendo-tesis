@@ -144,8 +144,8 @@ class PaymentsService {
 
     final effectiveAmountPaid = amountPaid ?? charge.amount;
     _validatePaymentAmount(
-      amountDue:   charge.amount,
-      amountPaid:  effectiveAmountPaid,
+      amountDue: charge.amount,
+      amountPaid: effectiveAmountPaid,
       paymentType: paymentType,
     );
 
@@ -153,14 +153,14 @@ class PaymentsService {
     final newBalance = resident.accountBalance + effectiveAmountPaid;
 
     await _repository.payCharge(
-      charge:       charge,
-      resident:     resident,
-      newBalance:   newBalance,
-      paidDate:     paidDate,
-      paymentType:  paymentType,
-      amountPaid:   effectiveAmountPaid,
+      charge: charge,
+      resident: resident,
+      newBalance: newBalance,
+      paidDate: paidDate,
+      paymentType: paymentType,
+      amountPaid: effectiveAmountPaid,
       paymentMethod: paymentMethod,
-      description:  description,
+      description: description,
     );
   }
 

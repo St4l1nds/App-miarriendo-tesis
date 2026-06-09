@@ -115,7 +115,10 @@ class _ResidentsViewState extends State<ResidentsView> {
                     height: 34,
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [AppTheme.primaryBlue, AppTheme.secondaryViolet],
+                        colors: [
+                          AppTheme.primaryBlue,
+                          AppTheme.secondaryViolet,
+                        ],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
@@ -297,14 +300,18 @@ class _GroupedResidentsList extends StatelessWidget {
     }
 
     String unitNameOf(ResidentModel r) {
-      if (r.currentPropertyName?.isNotEmpty == true) return r.currentPropertyName!;
+      if (r.currentPropertyName?.isNotEmpty == true) {
+        return r.currentPropertyName!;
+      }
       return unitByResidentId[r.id]?.name ??
           unitById[r.currentPropertyId ?? '']?.name ??
           '';
     }
 
     int cmp(ResidentModel a, ResidentModel b) {
-      final u = unitNameOf(a).toLowerCase().compareTo(unitNameOf(b).toLowerCase());
+      final u = unitNameOf(
+        a,
+      ).toLowerCase().compareTo(unitNameOf(b).toLowerCase());
       if (u != 0) return u;
       return a.name.toLowerCase().compareTo(b.name.toLowerCase());
     }
@@ -329,8 +336,9 @@ class _GroupedResidentsList extends StatelessWidget {
       return r.id == currentId;
     }
 
-    final visibleResidents =
-        provider.activeResidents.where(isCurrentTenant).toList();
+    final visibleResidents = provider.activeResidents
+        .where(isCurrentTenant)
+        .toList();
 
     // ── Agrupación por ubicación ──────────────────────────────────────────
     final locationGroups = <String, List<ResidentModel>>{};
@@ -356,31 +364,35 @@ class _GroupedResidentsList extends StatelessWidget {
     // evitamos mostrar la sección "Sin ubicación" si está vacía.
     final sections = <_SectionGroup>[];
     for (final loc in sortedLocations) {
-      sections.add(_SectionGroup(
-        title: loc,
-        icon: Icons.location_on_rounded,
-        color: AppTheme.secondaryViolet,
-        residents: locationGroups[loc]!,
-      ));
+      sections.add(
+        _SectionGroup(
+          title: loc,
+          icon: Icons.location_on_rounded,
+          color: AppTheme.secondaryViolet,
+          residents: locationGroups[loc]!,
+        ),
+      );
     }
     if (withoutLocation.isNotEmpty) {
-      sections.add(_SectionGroup(
-        title: 'Sin ubicación asignada',
-        icon: Icons.person_search_outlined,
-        color: Colors.orange.shade600,
-        residents: withoutLocation,
-      ));
+      sections.add(
+        _SectionGroup(
+          title: 'Sin ubicación asignada',
+          icon: Icons.person_search_outlined,
+          color: Colors.orange.shade600,
+          residents: withoutLocation,
+        ),
+      );
     }
 
-    if (sections.isEmpty) return const _EmptyState(mode: _EmptyMode.noResidents);
+    if (sections.isEmpty) {
+      return const _EmptyState(mode: _EmptyMode.noResidents);
+    }
 
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 80),
       itemCount: sections.length,
-      itemBuilder: (ctx, i) => _LocationSection(
-        section: sections[i],
-        onTap: onTap,
-      ),
+      itemBuilder: (ctx, i) =>
+          _LocationSection(section: sections[i], onTap: onTap),
     );
   }
 }
@@ -566,10 +578,7 @@ class _ResidentCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (hasDebt || hasCredit) ...[
-                    _BalanceChip(
-                      balance: balance,
-                      isDebt: hasDebt,
-                    ),
+                    _BalanceChip(balance: balance, isDebt: hasDebt),
                     const SizedBox(height: 4),
                   ],
                   Icon(
@@ -696,10 +705,7 @@ class _BalanceChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: color.withValues(alpha: 0.25),
-          width: 0.8,
-        ),
+        border: Border.all(color: color.withValues(alpha: 0.25), width: 0.8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -763,7 +769,10 @@ class _ActionButton extends StatelessWidget {
                 top: 2,
                 right: 2,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 1,
+                  ),
                   constraints: const BoxConstraints(minWidth: 16),
                   decoration: BoxDecoration(
                     color: color,
@@ -795,10 +804,7 @@ class _InlineSearchField extends StatelessWidget {
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
 
-  const _InlineSearchField({
-    required this.controller,
-    required this.onChanged,
-  });
+  const _InlineSearchField({required this.controller, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -823,7 +829,11 @@ class _InlineSearchField extends StatelessWidget {
           ),
           suffixIcon: controller.text.isNotEmpty
               ? IconButton(
-                  icon: Icon(Icons.clear_rounded, size: 16, color: Colors.grey.shade400),
+                  icon: Icon(
+                    Icons.clear_rounded,
+                    size: 16,
+                    color: Colors.grey.shade400,
+                  ),
                   onPressed: () {
                     controller.clear();
                     onChanged('');
@@ -867,7 +877,9 @@ class _EmptyState extends StatelessWidget {
                 borderRadius: BorderRadius.circular(24),
               ),
               child: Icon(
-                isSearch ? Icons.search_off_rounded : Icons.people_outline_rounded,
+                isSearch
+                    ? Icons.search_off_rounded
+                    : Icons.people_outline_rounded,
                 size: 40,
                 color: Colors.grey.shade300,
               ),
@@ -917,7 +929,11 @@ class _ErrorState extends StatelessWidget {
                 color: Colors.red.shade50,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Icon(Icons.error_outline_rounded, size: 32, color: Colors.red.shade400),
+              child: Icon(
+                Icons.error_outline_rounded,
+                size: 32,
+                color: Colors.red.shade400,
+              ),
             ),
             const SizedBox(height: 16),
             Text(

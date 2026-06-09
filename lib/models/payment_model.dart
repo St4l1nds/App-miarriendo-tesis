@@ -203,7 +203,8 @@ class PaymentModel {
     final paidStatus = data['isPaid'] ?? false;
     final type = data['paymentType']?.toString() ?? 'FULL';
     final isManualAdjustment =
-        data['isManualAdjustment'] == true || type.toUpperCase() == 'MANUAL_DEBT';
+        data['isManualAdjustment'] == true ||
+        type.toUpperCase() == 'MANUAL_DEBT';
     final status =
         data['statusLabel'] ?? calculateStatus(parsedDueDate, paidStatus, type);
 
@@ -250,7 +251,8 @@ class PaymentModel {
     final paidStatus = data['isPaid'] ?? false;
     final type = data['paymentType']?.toString() ?? 'FULL';
     final isManualAdjustment =
-        data['isManualAdjustment'] == true || type.toUpperCase() == 'MANUAL_DEBT';
+        data['isManualAdjustment'] == true ||
+        type.toUpperCase() == 'MANUAL_DEBT';
     final status =
         data['statusLabel'] ?? calculateStatus(parsedDueDate, paidStatus, type);
 

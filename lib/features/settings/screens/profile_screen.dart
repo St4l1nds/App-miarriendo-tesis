@@ -96,10 +96,7 @@ class _ProfileViewState extends State<ProfileView> {
                 const SizedBox(height: 4),
                 Text(
                   email,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey.shade500,
-                  ),
+                  style: TextStyle(fontSize: 14, color: Colors.grey.shade500),
                 ),
               ],
             ),
@@ -243,10 +240,7 @@ class _InfoTile extends StatelessWidget {
       ),
       color: Colors.white,
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 6,
-        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         leading: Container(
           width: 42,
           height: 42,
@@ -368,68 +362,66 @@ class _AuthorizedAccountsCard extends StatelessWidget {
                 style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
               )
             else ...[
-              ...config!.authorizedEmails.map(
-                (email) {
-                  final isOwnerEmail = email == config!.ownerEmail;
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        Icon(
-                          isOwnerEmail
-                              ? Icons.star_rounded
-                              : Icons.person_outline_rounded,
-                          size: 18,
-                          color: isOwnerEmail
-                              ? Colors.amber.shade700
-                              : AppTheme.primaryBlue,
+              ...config!.authorizedEmails.map((email) {
+                final isOwnerEmail = email == config!.ownerEmail;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      Icon(
+                        isOwnerEmail
+                            ? Icons.star_rounded
+                            : Icons.person_outline_rounded,
+                        size: 18,
+                        color: isOwnerEmail
+                            ? Colors.amber.shade700
+                            : AppTheme.primaryBlue,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          email,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: isOwnerEmail
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                          ),
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
+                      ),
+                      if (isOwnerEmail)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.amber.shade50,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
                           child: Text(
-                            email,
+                            'OWNER',
                             style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: isOwnerEmail
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.amber.shade800,
                             ),
                           ),
+                        )
+                      else if (isOwner)
+                        IconButton(
+                          onPressed: () => _confirmRemove(context, email),
+                          icon: Icon(
+                            Icons.remove_circle_outline,
+                            color: Colors.red.shade400,
+                            size: 20,
+                          ),
+                          tooltip: 'Quitar acceso',
                         ),
-                        if (isOwnerEmail)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.amber.shade50,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              'OWNER',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.amber.shade800,
-                              ),
-                            ),
-                          )
-                        else if (isOwner)
-                          IconButton(
-                            onPressed: () => _confirmRemove(context, email),
-                            icon: Icon(
-                              Icons.remove_circle_outline,
-                              color: Colors.red.shade400,
-                              size: 20,
-                            ),
-                            tooltip: 'Quitar acceso',
-                          ),
-                      ],
-                    ),
-                  );
-                },
-              ),
+                    ],
+                  ),
+                );
+              }),
               if (isOwner) ...[
                 const SizedBox(height: 10),
                 SizedBox(
@@ -471,7 +463,9 @@ class _AuthorizedAccountsCard extends StatelessWidget {
       barrierDismissible: false,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           title: Text(
             successMessage != null
                 ? '✓ Correo agregado'
@@ -518,8 +512,11 @@ class _AuthorizedAccountsCard extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.error_outline,
-                            color: Colors.red.shade700, size: 18),
+                        Icon(
+                          Icons.error_outline,
+                          color: Colors.red.shade700,
+                          size: 18,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -546,8 +543,11 @@ class _AuthorizedAccountsCard extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.check_circle_outline,
-                            color: Colors.green.shade700, size: 18),
+                        Icon(
+                          Icons.check_circle_outline,
+                          color: Colors.green.shade700,
+                          size: 18,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(

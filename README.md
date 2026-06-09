@@ -76,8 +76,10 @@ flutter run
 Comandos usados para validar el proyecto:
 
 ```bash
+dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test --reporter expanded
+flutter build apk --debug
 ```
 
 ## Alcance academico

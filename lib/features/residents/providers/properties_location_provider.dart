@@ -24,32 +24,34 @@ class PropertiesLocationProvider extends ChangeNotifier {
   StreamSubscription<List<Map<String, dynamic>>>? _subscription;
 
   PropertiesLocationProvider() {
-    _subscription = _sync.watchCollection('properties').listen(
-      (docs) {
-        final locMap = <String, String>{};
-        final resMap = <String, String>{};
+    _subscription = _sync
+        .watchCollection('properties')
+        .listen(
+          (docs) {
+            final locMap = <String, String>{};
+            final resMap = <String, String>{};
 
-        for (final doc in docs) {
-          final id = doc['id']?.toString().trim() ?? '';
-          if (id.isEmpty) continue;
+            for (final doc in docs) {
+              final id = doc['id']?.toString().trim() ?? '';
+              if (id.isEmpty) continue;
 
-          final loc = doc['location']?.toString().trim() ?? '';
-          if (loc.isNotEmpty) locMap[id] = loc;
+              final loc = doc['location']?.toString().trim() ?? '';
+              if (loc.isNotEmpty) locMap[id] = loc;
 
-          // residentId = quién tiene asignado este departamento HOY
-          final rid = doc['residentId']?.toString().trim() ?? '';
-          if (rid.isNotEmpty) resMap[id] = rid;
-        }
+              // residentId = quién tiene asignado este departamento HOY
+              final rid = doc['residentId']?.toString().trim() ?? '';
+              if (rid.isNotEmpty) resMap[id] = rid;
+            }
 
-        _locationByPropertyId = locMap;
-        _activeResidentIdByPropertyId = resMap;
-        notifyListeners();
-      },
-      onError: (_) {
-        // Silencioso: si no hay acceso a properties, los residentes
-        // se muestran sin filtro extra de propiedades.
-      },
-    );
+            _locationByPropertyId = locMap;
+            _activeResidentIdByPropertyId = resMap;
+            notifyListeners();
+          },
+          onError: (_) {
+            // Silencioso: si no hay acceso a properties, los residentes
+            // se muestran sin filtro extra de propiedades.
+          },
+        );
   }
 
   /// Nombre de ubicación (edificio) para [propertyId]. Null si no se conoce.

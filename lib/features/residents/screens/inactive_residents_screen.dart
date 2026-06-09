@@ -62,20 +62,13 @@ class _InactiveResidentsScreenState extends State<InactiveResidentsScreen> {
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
             child: Row(
               children: [
-                Icon(
-                  Icons.info_outline,
-                  size: 15,
-                  color: Colors.grey.shade500,
-                ),
+                Icon(Icons.info_outline, size: 15, color: Colors.grey.shade500),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Residentes que han finalizado su estadía. '
                     'Puedes reactivarlos en cualquier momento.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey.shade500,
-                    ),
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
                   ),
                 ),
               ],
@@ -198,9 +191,9 @@ class _InactiveResidentsScreenState extends State<InactiveResidentsScreen> {
             onPressed: () async {
               Navigator.pop(dialogCtx);
               try {
-                await context
-                    .read<ResidentsProvider>()
-                    .reactivateResident(resident);
+                await context.read<ResidentsProvider>().reactivateResident(
+                  resident,
+                );
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
@@ -280,11 +273,11 @@ class _InactiveResidentCard extends StatelessWidget {
                   child: Text(
                     resident.name.trim().isNotEmpty
                         ? resident.name
-                            .trim()
-                            .split(' ')
-                            .take(2)
-                            .map((w) => w[0].toUpperCase())
-                            .join()
+                              .trim()
+                              .split(' ')
+                              .take(2)
+                              .map((w) => w[0].toUpperCase())
+                              .join()
                         : '?',
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
@@ -337,18 +330,32 @@ class _InactiveResidentCard extends StatelessWidget {
                     // Phone
                     Row(
                       children: [
-                        Icon(Icons.phone_outlined, size: 13, color: Colors.grey.shade400),
+                        Icon(
+                          Icons.phone_outlined,
+                          size: 13,
+                          color: Colors.grey.shade400,
+                        ),
                         const SizedBox(width: 4),
                         Text(
                           resident.phone,
-                          style: TextStyle(fontSize: 13, color: Colors.grey.shade500),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Colors.grey.shade500,
+                          ),
                         ),
                         const SizedBox(width: 12),
-                        Icon(Icons.badge_outlined, size: 13, color: Colors.grey.shade400),
+                        Icon(
+                          Icons.badge_outlined,
+                          size: 13,
+                          color: Colors.grey.shade400,
+                        ),
                         const SizedBox(width: 4),
                         Text(
                           resident.idNumber,
-                          style: TextStyle(fontSize: 13, color: Colors.grey.shade500),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Colors.grey.shade500,
+                          ),
                         ),
                       ],
                     ),
@@ -443,7 +450,9 @@ class _EmptyInactive extends StatelessWidget {
             Icon(
               hasResidents ? Icons.search_off : Icons.check_circle_outline,
               size: 72,
-              color: hasResidents ? Colors.grey.shade300 : Colors.green.shade200,
+              color: hasResidents
+                  ? Colors.grey.shade300
+                  : Colors.green.shade200,
             ),
             const SizedBox(height: 16),
             Text(

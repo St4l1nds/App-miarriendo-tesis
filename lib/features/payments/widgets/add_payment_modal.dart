@@ -13,6 +13,7 @@ class AddPaymentModal extends StatefulWidget {
   final ResidentModel? preselectedResident;
   final double? prefilledAmount;
   final DateTime? prefilledDueDate;
+
   /// Cuando no es null, el modal paga este cargo existente (no crea documento nuevo).
   final PaymentModel? chargeToClose;
 
@@ -45,9 +46,9 @@ class AddPaymentModal extends StatefulWidget {
         ],
         child: AddPaymentModal(
           preselectedResident: resident,
-          prefilledAmount:     prefilledAmount,
-          prefilledDueDate:    prefilledDueDate,
-          chargeToClose:       chargeToClose,
+          prefilledAmount: prefilledAmount,
+          prefilledDueDate: prefilledDueDate,
+          chargeToClose: chargeToClose,
         ),
       ),
     );
@@ -164,8 +165,9 @@ class _AddPaymentModalState extends State<AddPaymentModal> {
                         _amountController.text.isEmpty &&
                         suggestedAmount != null &&
                         suggestedAmount > 0) {
-                      _amountController.text =
-                          suggestedAmount.toStringAsFixed(2);
+                      _amountController.text = suggestedAmount.toStringAsFixed(
+                        2,
+                      );
                     }
                   },
                 ),
@@ -332,8 +334,8 @@ class _AddPaymentModalState extends State<AddPaymentModal> {
       final amount = _parseMoney(_amountController.text)!;
       final amountPaid =
           _isPartial && _amountPaidController.text.trim().isNotEmpty
-              ? _parseMoney(_amountPaidController.text)
-              : null;
+          ? _parseMoney(_amountPaidController.text)
+          : null;
       final desc = _descController.text.trim().isEmpty
           ? null
           : _descController.text.trim();
@@ -349,24 +351,24 @@ class _AddPaymentModalState extends State<AddPaymentModal> {
           throw 'No se encontró el residente del cargo.';
         }
         await context.read<PaymentsProvider>().payCharge(
-          charge:       charge,
-          resident:     resident,
-          paidDate:     _paidDate,
-          paymentType:  _paymentType,
-          amountPaid:   _isPartial ? amountPaid : null,
-          description:  desc,
+          charge: charge,
+          resident: resident,
+          paidDate: _paidDate,
+          paymentType: _paymentType,
+          amountPaid: _isPartial ? amountPaid : null,
+          description: desc,
           paymentMethod: _paymentMethod,
         );
       } else {
         // ── Pago independiente (crea documento nuevo)
         await context.read<PaymentsProvider>().registerPayment(
-          resident:     _selectedResident!,
-          amount:       amount,
-          dueDate:      _dueDate,
-          paidDate:     _paidDate,
-          paymentType:  _paymentType,
-          amountPaid:   amountPaid,
-          description:  desc,
+          resident: _selectedResident!,
+          amount: amount,
+          dueDate: _dueDate,
+          paidDate: _paidDate,
+          paymentType: _paymentType,
+          amountPaid: amountPaid,
+          description: desc,
           paymentMethod: _paymentMethod,
         );
       }
@@ -404,7 +406,8 @@ class _AddPaymentModalState extends State<AddPaymentModal> {
 
 class _ResidentSelector extends StatelessWidget {
   final ResidentModel? selected;
-  final void Function(ResidentModel resident, double? suggestedAmount) onSelected;
+  final void Function(ResidentModel resident, double? suggestedAmount)
+  onSelected;
 
   const _ResidentSelector({required this.selected, required this.onSelected});
 

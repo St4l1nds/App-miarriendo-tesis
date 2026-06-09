@@ -81,10 +81,10 @@ class ResidentModel {
   final String email;
 
   // Current unit assignment
-  final String? currentPropertyId;     // UnitModel.id
-  final String? currentPropertyName;   // UnitModel.name
-  final String? currentLocationId;     // LocationModel.id
-  final String? currentLocationName;   // LocationModel.name
+  final String? currentPropertyId; // UnitModel.id
+  final String? currentPropertyName; // UnitModel.name
+  final String? currentLocationId; // LocationModel.id
+  final String? currentLocationName; // LocationModel.name
 
   final bool isActive;
   final DateTime createdAt;
@@ -139,7 +139,8 @@ class ResidentModel {
       updatedAt: data['updatedAt'] is Timestamp
           ? (data['updatedAt'] as Timestamp).toDate()
           : null,
-      stayHistory: (data['stayHistory'] as List<dynamic>?)
+      stayHistory:
+          (data['stayHistory'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     ResidentHistoryItem.fromMap(item as Map<String, dynamic>),
@@ -152,8 +153,8 @@ class ResidentModel {
       securityDepositTotal: data['securityDepositTotal'] != null
           ? (data['securityDepositTotal'] as num).toDouble()
           : 0.0,
-      securityDepositPayments: (data['securityDepositPayments']
-                  as List<dynamic>?)
+      securityDepositPayments:
+          (data['securityDepositPayments'] as List<dynamic>?)
               ?.map(
                 (item) => DepositPayment.fromMap(item as Map<String, dynamic>),
               )
@@ -183,7 +184,8 @@ class ResidentModel {
       notes: data['notes'] ?? '',
       createdAt: parseDate(data['createdAt']) ?? DateTime.now(),
       updatedAt: parseDate(data['updatedAt']),
-      stayHistory: (data['stayHistory'] as List<dynamic>?)
+      stayHistory:
+          (data['stayHistory'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     ResidentHistoryItem.fromMap(item as Map<String, dynamic>),
@@ -196,8 +198,8 @@ class ResidentModel {
       securityDepositTotal: data['securityDepositTotal'] != null
           ? (data['securityDepositTotal'] as num).toDouble()
           : 0.0,
-      securityDepositPayments: (data['securityDepositPayments']
-                  as List<dynamic>?)
+      securityDepositPayments:
+          (data['securityDepositPayments'] as List<dynamic>?)
               ?.map(
                 (item) => DepositPayment.fromMap(item as Map<String, dynamic>),
               )
@@ -223,8 +225,9 @@ class ResidentModel {
       'stayHistory': stayHistory.map((item) => item.toMap()).toList(),
       'accountBalance': accountBalance,
       'securityDepositTotal': securityDepositTotal,
-      'securityDepositPayments':
-          securityDepositPayments.map((item) => item.toMap()).toList(),
+      'securityDepositPayments': securityDepositPayments
+          .map((item) => item.toMap())
+          .toList(),
     };
   }
 

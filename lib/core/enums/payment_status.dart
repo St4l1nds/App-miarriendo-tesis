@@ -101,7 +101,6 @@ extension PaymentSyncStatusExtension on PaymentSyncStatus {
   }
 }
 
-
 extension PaymentAmountStatusExtension on PaymentAmountStatus {
   String get label {
     switch (this) {

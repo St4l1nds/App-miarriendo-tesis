@@ -1,159 +1,112 @@
-# Informe tecnico final - Auditoria tesis vs. proyecto
-
-**Estado del codigo**: listo para tesis. `flutter analyze` sin issues, 36 tests unitarios pasando y APK debug generado correctamente.
-**Estado del documento Word/PDF**: pendiente de completar con capturas, diagramas, metricas reales y enlace de repositorio.
-**Plan aprobado contrastado**: el proyecto implementa el alcance aprobado: residentes, unidades, pagos transaccionales, trabajo offline, cola pendiente, sincronizacion, Server Wins, trazabilidad y metricas.
-
----
+# Informe tecnico final - Estado del proyecto de tesis
 
 ## Resumen ejecutivo
 
-| Categoria | Estado |
-|---|---|
-| Requerimientos funcionales del plan aprobado | Cumplidos en codigo |
-| Requerimientos no funcionales | Implementados, pero RNF de rendimiento debe medirse en dispositivo real |
-| Arquitectura offline-first | Implementada sobre Firestore + motor propio |
-| Control de conflictos | Implementado con `syncVersion` + `expectedSyncVersion` en `update`, `patch` y `delete` |
-| Seguridad local | `flutter_secure_storage` con EncryptedSharedPreferences / Keychain |
-| Evidencia automatizada | 36 tests unitarios |
-| Evidencia empirica de tesis | Pendiente de ejecutar y documentar |
+El proyecto `app-mi-arriendo-version-tesis` queda en estado defendible para la presentacion de tesis. La aplicacion implementa el alcance tecnico aprobado: gestion de residentes, unidades, cargos, pagos, operacion offline-first, cola local de mutaciones, sincronizacion automatica, deteccion de conflictos con `syncVersion`, politica Server Wins, metricas de evaluacion y pruebas unitarias de reglas criticas.
 
-El codigo ya no debe vender metricas especulativas como resultados reales. La tesis debe presentar las pruebas reales que se ejecuten en el dispositivo.
+## Verificacion tecnica ejecutada
 
----
-
-## Cambios tecnicos ya cerrados
-
-1. **OCC real en flujos de negocio**
-   - `PendingSyncMutation.patch` ahora conserva `expectedSyncVersion`.
-   - `OfflineSyncService._applyBatch` valida version en `patch`, igual que en `update` y `delete`.
-   - Repositorios de residentes, unidades y pagos consultan el estado actual del documento antes de encolar cambios criticos.
-
-2. **NetworkListener integrado**
-   - `OfflineSyncService` usa `NetworkListener` para detectar conectividad con una abstraccion clara.
-   - El listener puede disparar `processPendingBatches()` cuando la red vuelve.
-
-3. **Versionado y datos consistentes**
-   - Las creaciones inicializan `syncVersion = 1`.
-   - Las actualizaciones incrementan `syncVersion` si el repositorio no lo envia explicitamente.
-   - Los residentes nuevos guardan tambien su `id` en el payload.
-
-4. **Android minimo para cifrado**
-   - `android/app/build.gradle.kts` usa `minSdk = maxOf(flutter.minSdkVersion, 23)`.
-   - Esto garantiza API 23+ para EncryptedSharedPreferences sin pelear con el migrador de Flutter.
-
-5. **Tests reforzados**
-   - Se agregaron pruebas para verificar que `patch` conserva `expectedSyncVersion`.
-   - Se agrego prueba para version esperada en creaciones antes de consolidar.
-
----
-
-## Evidencia de verificacion ejecutada
+Validaciones ejecutadas sobre el proyecto:
 
 ```bash
+dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test --reporter expanded
 flutter build apk --debug
 ```
 
-Resultado verificado:
+Resultado:
 
-- `flutter analyze`: sin problemas.
-- `flutter test`: 36 tests pasando.
-- `flutter build apk --debug`: APK generado correctamente.
+- Formato Dart: sin archivos pendientes de formatear.
+- Analisis estatico: sin issues.
+- Pruebas unitarias: 36 pruebas aprobadas.
+- Build Android debug: APK generado correctamente.
 
----
+## Estado del repositorio
 
-## Lo que falta en el documento de tesis
+Repositorio remoto:
 
-### 1. Metricas reales del Capitulo 6.6
+```text
+https://github.com/St4l1nds/App-miarriendo-tesis
+```
 
-Todavia no debes afirmar valores como si fueran resultados empiricos si no los ejecutaste. Reemplaza cualquier valor especulativo por resultados medidos.
+La rama `main` contiene el proyecto Flutter de tesis y esta preparada para revision tecnica.
 
-Debes medir como minimo:
+Se versionan los archivos necesarios para reproducibilidad Android:
 
-- Latencia promedio de sincronizacion.
-- Latencia maxima.
-- Porcentaje de sincronizacion exitosa.
-- Tasa de conflictos.
-- Tiempo de recuperacion tras volver la conexion.
-- Consistencia local-cloud despues de sincronizar.
+- `android/gradlew`
+- `android/gradlew.bat`
+- `android/gradle/wrapper/gradle-wrapper.jar`
+- `android/gradle/wrapper/gradle-wrapper.properties`
 
-### 2. Capturas de Anexo A
+No se versionan archivos privados ni generados:
 
-Faltan capturas reales de la aplicacion:
+- `_tesis_work/`
+- documentos Word/PDF
+- APK/AAB generados
+- `lib/firebase_options.dart`
+- `android/app/google-services.json`
+- `ios/Runner/GoogleService-Info.plist`
+- `.env`
+- keystores, truststores, `.jks`, `.p12`, `.pem`
+- `local.properties`
+- `build/`
 
-- Login.
-- Lista de residentes.
-- Crear/editar residente.
-- Lista de unidades.
-- Registrar pago/cargo.
-- Banner offline.
-- Icono de sincronizacion procesando.
-- Pantalla de estado de sincronizacion.
-- Conflicto registrado en la pantalla de sincronizacion.
-- Historial de pagos o estado financiero del residente.
+## Componentes implementados
 
-### 3. Diagramas de Anexo C
+### Offline-first
 
-Faltan imagenes finales:
+- Cache local de Cloud Firestore con `persistenceEnabled = true`.
+- Cola propia de mutaciones mediante `PendingSyncBatch`.
+- Persistencia segura de cola, conflictos, metricas y auditoria con `flutter_secure_storage`.
+- Fusion reactiva de datos remotos/cache con operaciones locales pendientes.
 
-- Diagrama de casos de uso.
-- Diagrama de secuencia de conflicto Server Wins.
-- Modelo NoSQL / colecciones Firestore.
-- Opcional recomendable: diagrama de arquitectura offline-first.
+### Sincronizacion
 
-### 4. Repositorio de Anexo D
+- `OfflineSyncService` como motor central.
+- `NetworkListener` para detectar recuperacion de conectividad.
+- Procesamiento automatico de cola al recuperar conexion.
+- Metricas de latencia, operaciones evaluadas, sincronizadas, fallidas, conflictos y reconexiones.
 
-El Word todavia necesita el enlace real a GitHub/GitLab y un repositorio limpio, sin secretos.
+### Consistencia y conflictos
 
-### 5. Correcciones de redaccion tecnica
+- `syncVersion` como token monotonicamente creciente.
+- `expectedSyncVersion` en mutaciones criticas.
+- Deteccion de divergencia antes de aplicar cambios.
+- Registro persistente de conflictos.
+- Resolucion determinista Server Wins mediante `DataConsistencyService.resolveConflictStatic`.
 
-Reemplazos que deben quedar en el Word:
+### Modulos funcionales
 
-| Donde | Evitar | Usar |
-|---|---|---|
-| Cap. 5 / Anexo B | `sqflite / hive` | `shared_preferences + flutter_secure_storage + cache Firestore` |
-| Cap. 5.3 | `UUIDs` si no se explica | `identificadores unicos generados por Firestore / IDs deterministas transaccionales` |
-| Cap. 6.6 | `500 ciclos automatizados con Network Throttler` si no se hizo | `ciclos ejecutados manualmente alternando Modo Avion y verificando SyncEvaluationMetrics` |
-| Cap. 4.2.2 | `NetworkListener` inexistente | ahora si puede decir `NetworkListener`, porque existe en codigo |
-| Cap. 6.2 | `PaymentStatus.pending` | `PaymentSyncStatus.pending` |
+- Autenticacion con Firebase Auth y Google Sign-In.
+- Control de acceso con documento `app_security/access`.
+- Gestion de residentes activos e inactivos.
+- Gestion de unidades y ubicaciones.
+- Registro de cargos, pagos, abonos y reversos financieros.
+- Pantalla Sync con cola, historial, conflictos, metricas y ejecutor de pruebas de tesis.
 
----
+## Cobertura de pruebas
 
-## Checklist final del proyecto
+Las pruebas unitarias cubren:
 
-### Codigo
+- Estados de sincronizacion de pagos.
+- Resolucion Server Wins.
+- Deteccion de conflictos por `syncVersion`.
+- Serializacion de `PendingSyncBatch`.
+- Conservacion de `expectedSyncVersion`.
+- Metricas de sincronizacion.
+- Estados de conectividad.
+- Reglas financieras: pago completo, abono parcial, saldo a favor, cargo pendiente y reversos.
 
-- [x] Analisis estatico sin errores.
-- [x] Tests unitarios pasando.
-- [x] APK debug compilado.
-- [x] OCC aplicado tambien a `patch`.
-- [x] `NetworkListener` integrado.
-- [x] `minSdk` protegido para API 23+.
-- [ ] APK probado por el tesista en telefono fisico.
-- [ ] Repositorio GitHub/GitLab creado y compartido.
+## Limitaciones tecnicas documentadas
 
-### Documento
+El proyecto queda listo para tesis, manteniendo como limitaciones conocidas:
 
-- [ ] Insertar capturas reales.
-- [ ] Insertar diagramas finales.
-- [ ] Reemplazar metricas especulativas por metricas reales.
-- [ ] Agregar enlace del repositorio.
-- [ ] Revisar que no queden placeholders.
-- [ ] Alinear conclusiones con resultados medidos.
-
-### Defensa
-
-- [ ] APK instalado.
-- [ ] Usuario administrador listo.
-- [ ] Datos de prueba cargados.
-- [ ] Demo offline ensayada.
-- [ ] Demo de conflicto ensayada con dos dispositivos o dos sesiones.
-- [ ] Tabla de mediciones disponible como respaldo.
-
----
+- La ejecucion de sincronizacion en segundo plano profundo depende de politicas del sistema operativo.
+- La cola local usa la hora del dispositivo para orden cronologico.
+- Archivos binarios pesados offline requieren una estrategia futura de chunking.
+- El repositorio publico no incluye configuracion privada de Firebase; cada entorno debe generar sus propios archivos con FlutterFire CLI.
 
 ## Veredicto
 
-El proyecto de codigo queda en estado defendible para una tesis offline-first. Lo pendiente fuerte ya no es arquitectura ni implementacion: es evidencia academica final. Para cerrar al 100%, el Word debe completarse con capturas, diagramas, metricas reales y anexos verificables.
+El codigo esta listo para presentacion de tesis. No se detectan errores de analisis estatico, las pruebas pasan, el APK compila y el repositorio publico no expone credenciales ni documentos privados.

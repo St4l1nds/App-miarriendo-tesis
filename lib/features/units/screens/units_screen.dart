@@ -43,7 +43,11 @@ class UnitsView extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                    const Icon(
+                      Icons.error_outline,
+                      size: 48,
+                      color: Colors.red,
+                    ),
                     const SizedBox(height: 12),
                     Text(provider.error!, textAlign: TextAlign.center),
                   ],
@@ -134,12 +138,13 @@ class UnitsView extends StatelessWidget {
     String? prefilledLocation,
     UnitModel? unit,
   ) {
-    final existingLocations = provider.units
-        .map((u) => u.locationName.trim())
-        .where((n) => n.isNotEmpty)
-        .toSet()
-        .toList()
-      ..sort();
+    final existingLocations =
+        provider.units
+            .map((u) => u.locationName.trim())
+            .where((n) => n.isNotEmpty)
+            .toSet()
+            .toList()
+          ..sort();
 
     showDialog<void>(
       context: context,
@@ -148,8 +153,10 @@ class UnitsView extends StatelessWidget {
         prefilledLocation: prefilledLocation,
         existingLocations: existingLocations,
         onSave: (locationName, name, description, price, paymentDueDay) async {
-          final locId =
-              locationName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_');
+          final locId = locationName.toLowerCase().replaceAll(
+            RegExp(r'[^a-z0-9]+'),
+            '_',
+          );
           try {
             if (unit == null) {
               await provider.createUnit(
@@ -175,7 +182,9 @@ class UnitsView extends StatelessWidget {
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text(unit == null ? 'Unidad agregada' : 'Unidad actualizada'),
+                  content: Text(
+                    unit == null ? 'Unidad agregada' : 'Unidad actualizada',
+                  ),
                   backgroundColor: Colors.green,
                   behavior: SnackBarBehavior.floating,
                 ),
@@ -207,7 +216,9 @@ class UnitsView extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text('Eliminar unidad'),
-        content: Text('¿Eliminar "${unit.name}"? Esta acción no se puede deshacer.'),
+        content: Text(
+          '¿Eliminar "${unit.name}"? Esta acción no se puede deshacer.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
@@ -388,8 +399,7 @@ class _LocationSectionState extends State<_LocationSection>
                           Row(
                             children: [
                               _HeaderChip(
-                                label:
-                                    '$total unidad${total == 1 ? '' : 'es'}',
+                                label: '$total unidad${total == 1 ? '' : 'es'}',
                               ),
                               const SizedBox(width: 6),
                               _HeaderChip(
@@ -496,9 +506,7 @@ class _HeaderChip extends StatelessWidget {
             ? Colors.orange.withValues(alpha: 0.32)
             : Colors.white.withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.15),
-        ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
       ),
       child: Text(
         label,
@@ -684,16 +692,9 @@ class _UnitCard extends StatelessWidget {
                     value: 'delete',
                     child: Row(
                       children: [
-                        Icon(
-                          Icons.delete_outline,
-                          size: 18,
-                          color: Colors.red,
-                        ),
+                        Icon(Icons.delete_outline, size: 18, color: Colors.red),
                         SizedBox(width: 8),
-                        Text(
-                          'Eliminar',
-                          style: TextStyle(color: Colors.red),
-                        ),
+                        Text('Eliminar', style: TextStyle(color: Colors.red)),
                       ],
                     ),
                   ),
@@ -820,7 +821,8 @@ class _UnitFormDialog extends StatefulWidget {
     String? description,
     double price,
     int paymentDueDay,
-  ) onSave;
+  )
+  onSave;
 
   const _UnitFormDialog({
     this.unit,
@@ -866,10 +868,10 @@ class _UnitFormDialogState extends State<_UnitFormDialog> {
       _selectedLocation = null; // usuario debe elegir
     }
 
-    _nameController =
-        TextEditingController(text: widget.unit?.name ?? '');
-    _descController =
-        TextEditingController(text: widget.unit?.description ?? '');
+    _nameController = TextEditingController(text: widget.unit?.name ?? '');
+    _descController = TextEditingController(
+      text: widget.unit?.description ?? '',
+    );
     _priceController = TextEditingController(
       text: widget.unit != null && widget.unit!.price > 0
           ? widget.unit!.price.toStringAsFixed(2)
@@ -902,7 +904,9 @@ class _UnitFormDialogState extends State<_UnitFormDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: Text(widget.unit == null ? 'Nueva Ubicación / Unidad' : 'Editar Unidad'),
+      title: Text(
+        widget.unit == null ? 'Nueva Ubicación / Unidad' : 'Editar Unidad',
+      ),
       scrollable: true,
       content: Form(
         key: _formKey,
@@ -954,8 +958,8 @@ class _UnitFormDialogState extends State<_UnitFormDialog> {
                     hintText: 'Ej: Edificio Los Pinos',
                     border: OutlineInputBorder(),
                   ),
-                  validator: (v) => _showNewLocationField &&
-                          (v?.trim().isEmpty ?? true)
+                  validator: (v) =>
+                      _showNewLocationField && (v?.trim().isEmpty ?? true)
                       ? 'Escribe el nombre de la ubicación'
                       : null,
                 ),
@@ -1009,8 +1013,9 @@ class _UnitFormDialogState extends State<_UnitFormDialog> {
                       hintText: '250.00',
                       border: OutlineInputBorder(),
                     ),
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     validator: (v) {
                       final raw = v?.trim() ?? '';
                       if (raw.isEmpty) return null;
@@ -1084,9 +1089,7 @@ class _UnitFormDialogState extends State<_UnitFormDialog> {
         _descController.text.trim().isEmpty
             ? null
             : _descController.text.trim(),
-        double.tryParse(
-              _priceController.text.trim().replaceAll(',', '.'),
-            ) ??
+        double.tryParse(_priceController.text.trim().replaceAll(',', '.')) ??
             0.0,
         int.tryParse(_dueDayController.text.trim()) ?? 1,
       );

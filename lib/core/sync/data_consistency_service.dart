@@ -68,8 +68,7 @@ class DataConsistencyService {
   Map<String, dynamic>? resolveConflict({
     required Map<String, dynamic>? localData,
     required Map<String, dynamic>? remoteData,
-  }) =>
-      resolveConflictStatic(localData: localData, remoteData: remoteData);
+  }) => resolveConflictStatic(localData: localData, remoteData: remoteData);
 
   /// Versión estática de [resolveConflict]. Es PURA (no lee ni modifica
   /// estado interno del servicio) y por lo tanto invocable desde cualquier
@@ -113,8 +112,7 @@ class DataConsistencyService {
   bool hasConflict({
     required Map<String, dynamic>? localData,
     required Map<String, dynamic>? remoteData,
-  }) =>
-      hasConflictStatic(localData: localData, remoteData: remoteData);
+  }) => hasConflictStatic(localData: localData, remoteData: remoteData);
 
   /// Versión estática de [hasConflict] para uso desde código de bajo nivel.
   static bool hasConflictStatic({

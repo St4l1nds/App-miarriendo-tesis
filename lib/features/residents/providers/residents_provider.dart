@@ -15,7 +15,7 @@ class ResidentsProvider extends ChangeNotifier {
   StreamSubscription<List<ResidentModel>>? _subscription;
 
   ResidentsProvider({ResidentsService? service})
-      : _service = service ?? ResidentsService() {
+    : _service = service ?? ResidentsService() {
     _init();
   }
 

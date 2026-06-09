@@ -48,4 +48,3 @@ class SyncIconButton extends StatelessWidget {
     return (Icons.cloud_done_outlined, Colors.green);
   }
 }
-

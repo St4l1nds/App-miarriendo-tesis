@@ -89,8 +89,8 @@ class AuthService {
 
   Future<User?> signInWithGoogle() async {
     try {
-      final GoogleSignInAccount? account =
-          await _googleSignInService.getGoogleAccount();
+      final GoogleSignInAccount? account = await _googleSignInService
+          .getGoogleAccount();
       if (account == null) throw const AuthFlowCancelledException();
 
       // Nota: en google_sign_in 7.x, `account.authentication` es un getter
@@ -142,7 +142,10 @@ class AuthService {
     try {
       await _auth.sendPasswordResetEmail(email: normalizedEmail);
     } on FirebaseAuthException catch (e) {
-      throw _mapFirebaseAuthError(e, fallback: 'Error al enviar el correo de recuperación.');
+      throw _mapFirebaseAuthError(
+        e,
+        fallback: 'Error al enviar el correo de recuperación.',
+      );
     }
   }
 

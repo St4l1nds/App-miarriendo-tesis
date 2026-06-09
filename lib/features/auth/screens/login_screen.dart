@@ -176,7 +176,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                         alignment: Alignment.centerRight,
                                         child: TextButton(
                                           onPressed: () =>
-                                              _showForgotPasswordDialog(context),
+                                              _showForgotPasswordDialog(
+                                                context,
+                                              ),
                                           child: const Text(
                                             '¿Olvidaste tu contraseña?',
                                             style: TextStyle(
@@ -394,10 +396,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             success
                                 ? 'Correo de recuperación enviado a $email'
                                 : (auth.errorMessage ??
-                                    'Error al enviar correo'),
+                                      'Error al enviar correo'),
                           ),
-                          backgroundColor:
-                              success ? Colors.green : Colors.red,
+                          backgroundColor: success ? Colors.green : Colors.red,
                           behavior: SnackBarBehavior.floating,
                         ),
                       );
