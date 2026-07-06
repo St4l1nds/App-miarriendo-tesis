@@ -99,6 +99,15 @@ _tesis_work/
 *.apk
 *.aab
 
+# Notas y material de trabajo interno (no forman parte del proyecto)
+DIAGRAMAS_UML_DESCRIPCION.md
+GUIA_DEMO_DEFENSA.md
+GUIA_METRICAS_REALES.md
+GUIA_PRUEBAS_TESIS.md
+INFORME_AUDITORIA_FINAL.md
+PLANTILLA_METRICAS.csv
+RESPUESTA_PROFESOR_PARA_PDF.md
+
 # Environment files and signing/API secrets
 .env
 .env.*
