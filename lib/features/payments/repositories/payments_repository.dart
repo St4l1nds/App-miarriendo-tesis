@@ -142,7 +142,8 @@ class PaymentsRepository {
     required double newBalance,
     required DateTime paidDate,
     required String paymentType, // 'FULL' | 'PARTIAL' — solo para statusLabel
-    required double amountPaid,
+    required double accumulatedAmountPaid,
+    required bool markAsPaid,
     String? paymentMethod,
     String? description,
   }) async {
@@ -151,26 +152,31 @@ class PaymentsRepository {
     final chargeState = await _sync.getDocumentState(path);
     final residentState = await _sync.getDocumentState(residentPath);
 
-    // statusLabel se calcula según CÓMO se pagó (FULL/PARTIAL), no según el
-    // tipo original del cargo (MONTHLY_RENT/CHARGE/etc.).
+    // statusLabel se calcula según CÓMO quedó el cargo: saldado → PAGADO;
+    // con abono parcial sigue pendiente (VENCIDO/ATRASADO/PROXIMO/PENDIENTE)
+    // para que continúe visible en la pestaña de pendientes.
     final statusLabel = PaymentModel.calculateStatus(
       charge.dueDate,
-      true,
+      markAsPaid,
       paymentType,
     );
 
     await _sync.submitBatch(
       PendingSyncBatch(
         id: _sync.generateBatchId('charge_pay'),
-        description: 'Pagar cargo de ${charge.residentName}',
+        description: markAsPaid
+            ? 'Pagar cargo de ${charge.residentName}'
+            : 'Abono parcial de ${charge.residentName}',
         createdAtMillis: DateTime.now().millisecondsSinceEpoch,
         mutations: [
           PendingSyncMutation.patch(
             documentPath: path,
             data: {
-              'isPaid': true,
-              'paidDate': Timestamp.fromDate(paidDate),
-              'amountPaid': amountPaid,
+              'isPaid': markAsPaid,
+              // paidDate solo cuando el cargo queda saldado; un abono parcial
+              // no cierra el cargo.
+              if (markAsPaid) 'paidDate': Timestamp.fromDate(paidDate),
+              'amountPaid': accumulatedAmountPaid,
               // paymentType NO se parchea — ver comentario del método.
               if (paymentMethod != null) 'paymentMethod': paymentMethod,
               if (description != null) 'description': description,

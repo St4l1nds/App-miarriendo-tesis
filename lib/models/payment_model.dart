@@ -39,6 +39,20 @@ class PaymentModel {
 
   String get notes => description ?? '';
 
+  /// Total abonado hasta ahora sobre este cargo (0 si no hay abonos).
+  double get totalAbonado => amountPaid ?? 0.0;
+
+  /// Monto que falta por cobrar. Para cargos con abonos parciales
+  /// acumulados es `amount - amountPaid`; para documentos ya saldados es 0.
+  double get remainingAmount {
+    if (isPaid) return 0.0;
+    final remaining = amount - totalAbonado;
+    return remaining < 0 ? 0.0 : remaining;
+  }
+
+  /// `true` cuando el cargo sigue pendiente pero ya recibió abonos parciales.
+  bool get hasPartialPayments => !isPaid && totalAbonado > 0;
+
   /// Estado de sincronización de este documento de pago respecto al backend
   /// remoto (Firestore). Atributo crítico definido en la tesis (Cap. 4.2.2):
   ///

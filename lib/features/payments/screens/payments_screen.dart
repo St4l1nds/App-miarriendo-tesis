@@ -454,7 +454,7 @@ class _PendingTab extends StatelessWidget {
           icon: Icons.pending_actions_rounded,
           label: 'Pendientes de cobro',
           count: payments.length,
-          total: payments.fold(0.0, (s, p) => s + p.amount),
+          total: payments.fold(0.0, (s, p) => s + p.remainingAmount),
           accentColor: const Color(0xFFD32F2F),
         ),
         const SizedBox(height: 10),
@@ -543,7 +543,7 @@ class _PendingSummary extends StatelessWidget {
     final late = pending
         .where((p) => p.paymentTimingStatus == PaymentTimingStatus.late)
         .toList();
-    final totalPending = pending.fold(0.0, (s, p) => s + p.amount);
+    final totalPending = pending.fold(0.0, (s, p) => s + p.remainingAmount);
 
     return Row(
       children: [
@@ -554,7 +554,7 @@ class _PendingSummary extends StatelessWidget {
             value: '${overdue.length}',
             sub: overdue.isEmpty
                 ? 'Al día'
-                : '\$${overdue.fold(0.0, (s, p) => s + p.amount).toStringAsFixed(0)}',
+                : '\$${overdue.fold(0.0, (s, p) => s + p.remainingAmount).toStringAsFixed(0)}',
             color: overdue.isEmpty
                 ? const Color(0xFF00C853)
                 : const Color(0xFFD32F2F),
@@ -568,7 +568,7 @@ class _PendingSummary extends StatelessWidget {
             value: '${late.length}',
             sub: late.isEmpty
                 ? 'Sin atrasos'
-                : '\$${late.fold(0.0, (s, p) => s + p.amount).toStringAsFixed(0)}',
+                : '\$${late.fold(0.0, (s, p) => s + p.remainingAmount).toStringAsFixed(0)}',
             color: late.isEmpty
                 ? const Color(0xFF00C853)
                 : const Color(0xFFF57C00),
@@ -953,13 +953,26 @@ class _PendingCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                Text(
-                  '\$${payment.amount.toStringAsFixed(2)}',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 20,
-                    color: accent,
-                  ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '\$${payment.remainingAmount.toStringAsFixed(2)}',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 20,
+                        color: accent,
+                      ),
+                    ),
+                    if (payment.hasPartialPayments)
+                      Text(
+                        'de \$${payment.amount.toStringAsFixed(2)}',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Colors.grey.shade500,
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),
@@ -971,6 +984,13 @@ class _PendingCard extends StatelessWidget {
               runSpacing: 4,
               children: [
                 _StatusChip(label: timing.label, color: accent),
+                if (payment.hasPartialPayments)
+                  _StatusChip(
+                    label:
+                        'Abonado \$${payment.totalAbonado.toStringAsFixed(2)} · falta \$${payment.remainingAmount.toStringAsFixed(2)}',
+                    color: Colors.orange.shade700,
+                    icon: Icons.pie_chart_outline,
+                  ),
                 _StatusChip(
                   label: fmt.format(payment.dueDate),
                   color: const Color(0xFF64748B),

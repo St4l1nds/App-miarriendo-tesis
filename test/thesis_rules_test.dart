@@ -87,6 +87,61 @@ void main() {
 
       expect(balance, 0);
     });
+
+    test('un cargo con abonos parciales sigue pendiente con el restante', () {
+      final charge = PaymentModel(
+        id: 'charge-abono',
+        amount: 300,
+        amountPaid: 120, // abonos acumulados
+        dueDate: DateTime(2026, 5, 1),
+        isPaid: false,
+        paymentType: 'CHARGE',
+        balanceAfterPayment: -180,
+        statusLabel: 'PENDIENTE',
+      );
+
+      expect(charge.hasPartialPayments, isTrue);
+      expect(charge.totalAbonado, 120);
+      expect(charge.remainingAmount, 180);
+    });
+
+    test('un cargo saldado no reporta restante', () {
+      final charge = PaymentModel(
+        id: 'charge-saldado',
+        amount: 300,
+        amountPaid: 300,
+        dueDate: DateTime(2026, 5, 1),
+        isPaid: true,
+        paymentType: 'CHARGE',
+        balanceAfterPayment: 0,
+        statusLabel: 'PAGADO',
+      );
+
+      expect(charge.hasPartialPayments, isFalse);
+      expect(charge.remainingAmount, 0);
+    });
+
+    test('eliminar un cargo con abonos revierte solo el efecto neto', () {
+      // Cargo de 300 que ya recibió 120 en abonos:
+      // efecto neto sobre el saldo = -300 + 120 = -180.
+      final payment = PaymentModel(
+        id: 'charge-abono-delete',
+        amount: 300,
+        amountPaid: 120,
+        dueDate: DateTime(2026, 5, 1),
+        isPaid: false,
+        paymentType: 'CHARGE',
+        balanceAfterPayment: -180,
+        statusLabel: 'PENDIENTE',
+      );
+
+      final balance = PaymentsService.calculateBalanceAfterDeletion(
+        currentBalance: -180,
+        payment: payment,
+      );
+
+      expect(balance, 0);
+    });
   });
 
   group('Estados de pago', () {

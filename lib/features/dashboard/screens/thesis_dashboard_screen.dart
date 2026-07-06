@@ -146,7 +146,11 @@ class ThesisDashboardScreen extends StatelessWidget {
   }
 
   static double _sumPending(List<PaymentModel> payments) {
-    return payments.fold<double>(0, (sum, payment) => sum + payment.amount);
+    // Usa el restante: un cargo con abonos parciales solo adeuda la diferencia.
+    return payments.fold<double>(
+      0,
+      (sum, payment) => sum + payment.remainingAmount,
+    );
   }
 
   static String _money(double value) => '\$${value.toStringAsFixed(2)}';

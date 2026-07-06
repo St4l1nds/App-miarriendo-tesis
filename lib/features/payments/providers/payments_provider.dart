@@ -51,6 +51,11 @@ class PaymentsProvider extends ChangeNotifier {
       if (!p.isPaid) continue;
       final type = p.paymentType.toUpperCase();
       if (type == 'ADVANCE') continue; // anticipos no cubren deudas concretas
+      // Un abono parcial NO cancela el cargo del mes: el cargo debe seguir
+      // visible en pendientes hasta cubrir el monto completo.
+      if (type == 'PARTIAL' || p.statusLabel.toUpperCase().contains('ABONO')) {
+        continue;
+      }
 
       final monthKey = '${p.residentId}_${p.dueDate.year}_${p.dueDate.month}';
       paidLoose.add(monthKey);

@@ -257,7 +257,10 @@ class _AddChargeModalState extends State<AddChargeModal> {
       );
 
       if (mounted) {
-        Navigator.pop(context);
+        // Evita un pop doble si el usuario cerró el modal durante el guardado.
+        if (ModalRoute.of(context)?.isCurrent ?? false) {
+          Navigator.pop(context);
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Cargo registrado exitosamente'),

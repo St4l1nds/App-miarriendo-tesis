@@ -126,6 +126,13 @@ class PaymentsService {
 
   /// Paga un cargo pendiente existente actualizando su documento.
   /// El cargo ya habrá debitado el saldo; aquí solo se acredita lo pagado.
+  ///
+  /// Semántica de abonos:
+  ///   • FULL    → cancela el RESTANTE del cargo (monto - abonos previos)
+  ///               y el cargo pasa al historial (isPaid = true).
+  ///   • PARTIAL → acumula el abono en `amountPaid`; el cargo SIGUE
+  ///               pendiente mostrando cuánto se abonó y cuánto falta.
+  ///               El abono debe ser menor al restante.
   Future<void> payCharge({
     required PaymentModel charge,
     required ResidentModel resident,
@@ -142,15 +149,32 @@ class PaymentsService {
       throw 'No se puede usar anticipo para pagar un cargo existente.';
     }
 
-    final effectiveAmountPaid = amountPaid ?? charge.amount;
-    _validatePaymentAmount(
-      amountDue: charge.amount,
-      amountPaid: effectiveAmountPaid,
-      paymentType: paymentType,
-    );
+    final previousPaid = charge.totalAbonado;
+    final remaining = charge.remainingAmount;
+    if (remaining <= 0) throw 'Este cargo ya no tiene saldo por cobrar.';
 
-    // El cargo ya debitó el saldo al crearse; solo acreditamos lo pagado.
-    final newBalance = resident.accountBalance + effectiveAmountPaid;
+    final double received;
+    final bool markAsPaid;
+    if (paymentType == 'FULL') {
+      // El pago completo salda exactamente lo que resta del cargo.
+      received = remaining;
+      markAsPaid = true;
+    } else {
+      // PARTIAL
+      if (amountPaid == null || amountPaid <= 0) {
+        throw 'Ingresa el monto del abono.';
+      }
+      if (amountPaid >= remaining - 0.009) {
+        throw 'El abono debe ser menor al restante '
+            '(\$${remaining.toStringAsFixed(2)}). '
+            'Si cubre todo, usa "Pago completo".';
+      }
+      received = amountPaid;
+      markAsPaid = false;
+    }
+
+    // El cargo ya debitó el saldo al crearse; solo acreditamos lo recibido.
+    final newBalance = resident.accountBalance + received;
 
     await _repository.payCharge(
       charge: charge,
@@ -158,7 +182,8 @@ class PaymentsService {
       newBalance: newBalance,
       paidDate: paidDate,
       paymentType: paymentType,
-      amountPaid: effectiveAmountPaid,
+      accumulatedAmountPaid: previousPaid + received,
+      markAsPaid: markAsPaid,
       paymentMethod: paymentMethod,
       description: description,
     );
@@ -200,7 +225,11 @@ class PaymentsService {
     required double currentBalance,
     required PaymentModel payment,
   }) {
-    if (!payment.isPaid) return currentBalance + payment.amount;
+    if (!payment.isPaid) {
+      // El cargo debitó `amount` al crearse y acreditó los abonos recibidos.
+      // Al eliminarlo se revierte el efecto neto: +amount − abonos.
+      return currentBalance + payment.amount - payment.totalAbonado;
+    }
 
     final amountPaid = payment.amountPaid ?? payment.amount;
     if (payment.paymentType == 'ADVANCE') {

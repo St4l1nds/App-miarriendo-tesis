@@ -71,6 +71,9 @@ class _AddPaymentModalState extends State<AddPaymentModal> {
   String? _paymentMethod;
   bool _isSaving = false;
 
+  /// Canon mensual de la unidad del residente seleccionado (0 si no tiene).
+  double _unitPrice = 0.0;
+
   static const _paymentMethods = [
     'Efectivo',
     'Transferencia',
@@ -82,7 +85,11 @@ class _AddPaymentModalState extends State<AddPaymentModal> {
   void initState() {
     super.initState();
     _selectedResident = widget.preselectedResident;
-    if (widget.prefilledAmount != null && widget.prefilledAmount! > 0) {
+    if (_isClosingCharge) {
+      // Al pagar un cargo, el monto es el RESTANTE del cargo y no se edita.
+      _amountController.text = _chargeRemaining.toStringAsFixed(2);
+    } else if (widget.prefilledAmount != null && widget.prefilledAmount! > 0) {
+      _unitPrice = widget.prefilledAmount!;
       _amountController.text = widget.prefilledAmount!.toStringAsFixed(2);
     }
     if (widget.prefilledDueDate != null) {
@@ -100,6 +107,20 @@ class _AddPaymentModalState extends State<AddPaymentModal> {
 
   bool get _isClosingCharge => widget.chargeToClose != null;
   bool get _isPartial => _paymentType == 'PARTIAL';
+  bool get _isAdvance => _paymentType == 'ADVANCE';
+
+  /// Restante del cargo que se está pagando (monto - abonos previos).
+  double get _chargeRemaining => widget.chargeToClose?.remainingAmount ?? 0.0;
+
+  /// Monto base contra el que se valida el abono parcial.
+  double get _baseAmount => _isClosingCharge
+      ? _chargeRemaining
+      : (_parseMoney(_amountController.text) ?? 0.0);
+
+  /// El campo "monto" solo se edita en anticipos. En pagos completos y
+  /// abonos el monto lo define el cargo o el precio de la unidad
+  /// (configurable únicamente en Ubicaciones).
+  bool get _amountIsLocked => !_isAdvance;
 
   @override
   Widget build(BuildContext context) {
@@ -137,8 +158,13 @@ class _AddPaymentModalState extends State<AddPaymentModal> {
               if (_isClosingCharge) ...[
                 const SizedBox(height: 4),
                 Text(
-                  'Cargo: \$${widget.chargeToClose!.amount.toStringAsFixed(2)}'
-                  ' · ${widget.chargeToClose!.residentName}',
+                  widget.chargeToClose!.hasPartialPayments
+                      ? 'Cargo: \$${widget.chargeToClose!.amount.toStringAsFixed(2)}'
+                            ' · abonado \$${widget.chargeToClose!.totalAbonado.toStringAsFixed(2)}'
+                            ' · resta \$${_chargeRemaining.toStringAsFixed(2)}'
+                            ' · ${widget.chargeToClose!.residentName}'
+                      : 'Cargo: \$${widget.chargeToClose!.amount.toStringAsFixed(2)}'
+                            ' · ${widget.chargeToClose!.residentName}',
                   style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
                 ),
               ],
@@ -160,38 +186,85 @@ class _AddPaymentModalState extends State<AddPaymentModal> {
                 _ResidentSelector(
                   selected: _selectedResident,
                   onSelected: (r, suggestedAmount) {
-                    setState(() => _selectedResident = r);
-                    if (!_isClosingCharge &&
-                        _amountController.text.isEmpty &&
-                        suggestedAmount != null &&
-                        suggestedAmount > 0) {
-                      _amountController.text = suggestedAmount.toStringAsFixed(
-                        2,
-                      );
-                    }
+                    setState(() {
+                      _selectedResident = r;
+                      _unitPrice = suggestedAmount ?? 0.0;
+                      // El monto del arriendo lo dicta la unidad asignada;
+                      // se sobreescribe siempre al cambiar de residente.
+                      if (!_isAdvance) {
+                        _amountController.text = _unitPrice > 0
+                            ? _unitPrice.toStringAsFixed(2)
+                            : '';
+                      }
+                    });
                   },
                 ),
               const SizedBox(height: 14),
               _PaymentTypeSelector(
                 selected: _paymentType,
                 showAdvance: !_isClosingCharge,
-                onSelected: (t) => setState(() => _paymentType = t),
+                onSelected: (t) => setState(() {
+                  _paymentType = t;
+                  // Al cambiar de tipo se restaura el monto correcto:
+                  // anticipo → libre; completo/abono → cargo o unidad.
+                  if (t == 'ADVANCE') {
+                    _amountController.clear();
+                  } else if (_isClosingCharge) {
+                    _amountController.text = _chargeRemaining.toStringAsFixed(
+                      2,
+                    );
+                  } else {
+                    _amountController.text = _unitPrice > 0
+                        ? _unitPrice.toStringAsFixed(2)
+                        : '';
+                  }
+                }),
               ),
               const SizedBox(height: 14),
               TextFormField(
                 controller: _amountController,
+                readOnly: _amountIsLocked,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
+                style: _amountIsLocked
+                    ? TextStyle(
+                        color: Colors.grey.shade700,
+                        fontWeight: FontWeight.w700,
+                      )
+                    : null,
                 decoration: InputDecoration(
-                  labelText: _paymentType == 'ADVANCE'
+                  labelText: _isAdvance
                       ? 'Monto del saldo a favor *'
-                      : 'Monto del arriendo *',
+                      : _isClosingCharge
+                      ? 'Monto a pagar (restante del cargo)'
+                      : 'Monto del arriendo',
                   prefixText: '\$ ',
                   border: const OutlineInputBorder(),
+                  filled: _amountIsLocked,
+                  fillColor: _amountIsLocked ? const Color(0xFFF1F3F6) : null,
+                  suffixIcon: _amountIsLocked
+                      ? Icon(
+                          Icons.lock_outline,
+                          size: 18,
+                          color: Colors.grey.shade500,
+                        )
+                      : null,
+                  helperText: _isAdvance
+                      ? null
+                      : _isClosingCharge
+                      ? 'Definido por el cargo pendiente'
+                      : _unitPrice > 0
+                      ? 'Definido por la unidad — se edita en Ubicaciones'
+                      : 'La unidad no tiene precio: configúralo en Ubicaciones',
+                  helperMaxLines: 2,
                 ),
                 validator: (v) {
-                  if (v == null || v.trim().isEmpty) return 'Ingresa el monto';
+                  if (v == null || v.trim().isEmpty) {
+                    return _isAdvance
+                        ? 'Ingresa el monto'
+                        : 'La unidad del residente no tiene precio definido';
+                  }
                   final value = _parseMoney(v);
                   if (value == null) return 'Monto inválido';
                   if (value <= 0) return 'Debe ser mayor a 0';
@@ -206,9 +279,10 @@ class _AddPaymentModalState extends State<AddPaymentModal> {
                     decimal: true,
                   ),
                   decoration: const InputDecoration(
-                    labelText: 'Monto recibido *',
+                    labelText: 'Monto recibido (abono) *',
                     prefixText: '\$ ',
                     border: OutlineInputBorder(),
+                    helperText: 'Debe ser menor al monto a pagar',
                   ),
                   validator: (v) {
                     if (!_isPartial) return null;
@@ -218,6 +292,11 @@ class _AddPaymentModalState extends State<AddPaymentModal> {
                     final value = _parseMoney(v);
                     if (value == null) return 'Monto inválido';
                     if (value <= 0) return 'Debe ser mayor a 0';
+                    final base = _baseAmount;
+                    if (base > 0 && value >= base - 0.009) {
+                      return 'El abono debe ser menor a \$${base.toStringAsFixed(2)}. '
+                          'Si cubre todo, usa "Pago completo".';
+                    }
                     return null;
                   },
                 ),
@@ -374,7 +453,10 @@ class _AddPaymentModalState extends State<AddPaymentModal> {
       }
 
       if (mounted) {
-        Navigator.pop(context);
+        // Evita un pop doble si el usuario cerró el modal durante el guardado.
+        if (ModalRoute.of(context)?.isCurrent ?? false) {
+          Navigator.pop(context);
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Pago registrado exitosamente'),
