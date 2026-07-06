@@ -53,13 +53,26 @@ class _ResidentsViewState extends State<ResidentsView> {
     });
   }
 
+  /// Reexpone los providers del árbol principal en la ruta empujada.
+  /// Sin esto, las pantallas hijas no ven [UnitsProvider] (catálogo de
+  /// unidades) y no pueden asignar vivienda.
+  Widget _withProviders(BuildContext context, Widget child) {
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: context.read<ResidentsProvider>()),
+        ChangeNotifierProvider.value(value: context.read<UnitsProvider>()),
+      ],
+      child: child,
+    );
+  }
+
   void _openDetail(BuildContext context, ResidentModel resident) {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => ChangeNotifierProvider.value(
-          value: context.read<ResidentsProvider>(),
-          child: ResidentDetailScreen(residentId: resident.id),
+        builder: (_) => _withProviders(
+          context,
+          ResidentDetailScreen(residentId: resident.id),
         ),
       ),
     );
@@ -69,10 +82,8 @@ class _ResidentsViewState extends State<ResidentsView> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => ChangeNotifierProvider.value(
-          value: context.read<ResidentsProvider>(),
-          child: const InactiveResidentsScreen(),
-        ),
+        builder: (_) =>
+            _withProviders(context, const InactiveResidentsScreen()),
       ),
     );
   }
@@ -81,10 +92,7 @@ class _ResidentsViewState extends State<ResidentsView> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => ChangeNotifierProvider.value(
-          value: context.read<ResidentsProvider>(),
-          child: const AddEditResidentScreen(),
-        ),
+        builder: (_) => _withProviders(context, const AddEditResidentScreen()),
       ),
     );
   }

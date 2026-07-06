@@ -281,7 +281,14 @@ class _ResidentDetailView extends StatelessWidget {
                 await context.read<ResidentsProvider>().deactivateResident(
                   resident,
                 );
-                if (context.mounted) Navigator.pop(context);
+                // Cierra el detalle SOLO si esta ruta sigue en primer plano.
+                // Si el usuario ya presionó "atrás" durante la operación,
+                // volver a hacer pop sacaría la pantalla principal y dejaría
+                // el navegador vacío (pantalla negra).
+                if (context.mounted &&
+                    (ModalRoute.of(context)?.isCurrent ?? false)) {
+                  Navigator.pop(context);
+                }
               } catch (e) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(

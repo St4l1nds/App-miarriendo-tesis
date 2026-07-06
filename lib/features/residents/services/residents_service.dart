@@ -1,17 +1,12 @@
 import '../../../models/resident_model.dart';
 import '../../../models/unit_model.dart';
 import '../repositories/residents_repository.dart';
-import '../../units/repositories/units_repository.dart';
 
 class ResidentsService {
   final ResidentsRepository _repository;
-  final UnitsRepository _unitsRepository;
 
-  ResidentsService({
-    ResidentsRepository? repository,
-    UnitsRepository? unitsRepository,
-  }) : _repository = repository ?? ResidentsRepository(),
-       _unitsRepository = unitsRepository ?? UnitsRepository();
+  ResidentsService({ResidentsRepository? repository})
+    : _repository = repository ?? ResidentsRepository();
 
   Stream<List<ResidentModel>> watchActiveResidents() =>
       _repository.watchActive();
@@ -22,16 +17,25 @@ class ResidentsService {
 
   Future<ResidentModel?> getResidentById(String id) => _repository.getById(id);
 
+  /// Creates a resident. [unit] is required for new residents: every resident
+  /// must be assigned to an available unit at registration time.
   Future<String> createResident({
     required String name,
     required String phone,
     required String idNumber,
+    required UnitModel unit,
     String email = '',
     String notes = '',
     double securityDepositTotal = 0.0,
   }) async {
     _validateResidentData(name: name, phone: phone, idNumber: idNumber);
+    if (unit.isOccupied) {
+      throw 'La unidad "${unit.name}" ya está ocupada por otro residente.';
+    }
 
+    // El residente nace YA asignado a la unidad: los campos de vivienda y el
+    // historial de estadía van en el mismo documento de creación, y la
+    // ocupación de la unidad se aplica en el mismo lote atómico.
     final resident = ResidentModel(
       id: '',
       name: name.trim(),
@@ -42,9 +46,25 @@ class ResidentsService {
       createdAt: DateTime.now(),
       isActive: true,
       securityDepositTotal: securityDepositTotal,
+      currentPropertyId: unit.id,
+      currentPropertyName: unit.name,
+      currentLocationId: unit.locationId,
+      currentLocationName: unit.locationName.isNotEmpty
+          ? unit.locationName
+          : 'Catálogo de unidades',
+      stayHistory: [
+        ResidentHistoryItem(
+          propertyId: unit.id,
+          propertyName: unit.name,
+          location: unit.locationName.isNotEmpty
+              ? unit.locationName
+              : 'Catálogo de unidades',
+          startDate: DateTime.now(),
+        ),
+      ],
     );
 
-    return _repository.add(resident);
+    return _repository.addWithUnitAssignment(resident: resident, unit: unit);
   }
 
   Future<void> updateResident(ResidentModel resident) async {
@@ -56,9 +76,14 @@ class ResidentsService {
     await _repository.update(resident);
   }
 
+  /// Da de baja al residente. La baja también libera su unidad y cierra el
+  /// periodo vigente del historial, todo en un solo lote atómico.
   Future<void> deactivateResident(ResidentModel resident) async {
     if (!resident.isActive) return;
-    await _repository.deactivate(resident.id, resident.name);
+    await _repository.deactivateAndFreeUnit(
+      resident: resident,
+      closedHistory: _closeCurrentStayIfNeeded(resident.stayHistory),
+    );
   }
 
   Future<void> reactivateResident(ResidentModel resident) async {
@@ -107,25 +132,13 @@ class ResidentsService {
     );
   }
 
-  /// Removes the unit assignment from [resident] and clears the unit occupancy.
+  /// Removes the unit assignment from [resident] and clears the unit
+  /// occupancy, both in a single atomic batch.
   Future<void> unassignUnit(ResidentModel resident) async {
-    // 1. Clear the unit's resident info (if we know which unit)
-    if (resident.currentPropertyId != null &&
-        resident.currentPropertyId!.isNotEmpty) {
-      final allUnits = await _unitsRepository.getAll();
-      final unit = allUnits
-          .where((u) => u.id == resident.currentPropertyId)
-          .firstOrNull;
-      if (unit != null) {
-        await _unitsRepository.update(unit.clearResident());
-      }
-    }
-
-    // 2. Clear the resident's unit info and close current occupation period.
-    final clearedResident = resident.clearCurrentUnit().copyWith(
-      stayHistory: _closeCurrentStayIfNeeded(resident.stayHistory),
+    await _repository.unassignUnitAtomic(
+      resident: resident,
+      closedHistory: _closeCurrentStayIfNeeded(resident.stayHistory),
     );
-    await _repository.update(clearedResident);
   }
 
   Future<void> addDepositPayment(

@@ -78,6 +78,63 @@ class ResidentsRepository {
     return id;
   }
 
+  /// Crea el residente Y ocupa la unidad en UN SOLO lote atómico.
+  ///
+  /// Hacerlo en dos lotes (crear → luego asignar) provoca un falso conflicto:
+  /// la creación consolida el documento con syncVersion 1, pero el lote de
+  /// asignación leyó la versión antes de eso (0) → el motor lo detecta como
+  /// divergencia y Server Wins descarta la asignación. Con un único lote la
+  /// creación no requiere versión previa y la unidad se parchea con su
+  /// versión real.
+  ///
+  /// [resident] debe venir YA con los campos de unidad
+  /// (currentPropertyId/Name, currentLocationId/Name, stayHistory).
+  Future<String> addWithUnitAssignment({
+    required ResidentModel resident,
+    required UnitModel unit,
+  }) async {
+    final id = _uuid.v4();
+    final path = '$_col/$id';
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final now = Timestamp.fromDate(DateTime.now());
+
+    final data = resident.toMap();
+    data['id'] = id;
+    data['createdBy'] = uid;
+
+    final unitPath = '${AppConstants.unitsCollection}/${unit.id}';
+    final unitState = await _sync.getDocumentState(unitPath);
+
+    // Si la unidad todavía no existe en la colección `units` (proviene del
+    // catálogo de solo lectura de la app base), se materializa completa;
+    // si ya existe, solo se parchea la ocupación.
+    final unitData = <String, dynamic>{
+      if (!unitState.exists) ...unit.toMap(),
+      'currentResidentId': id,
+      'currentResidentName': resident.name,
+      'updatedAt': now,
+      'updatedBy': uid,
+    };
+
+    await _sync.submitBatch(
+      PendingSyncBatch(
+        id: _sync.generateBatchId('resident_create_assign'),
+        description: 'Registrar residente ${resident.name} en ${unit.name}',
+        createdAtMillis: DateTime.now().millisecondsSinceEpoch,
+        mutations: [
+          PendingSyncMutation.create(documentPath: path, data: data),
+          PendingSyncMutation.patch(
+            documentPath: unitPath,
+            data: unitData,
+            expectedSyncVersion: unitState.syncVersion,
+          ),
+        ],
+      ),
+    );
+
+    return id;
+  }
+
   Future<void> update(ResidentModel resident) async {
     final path = '$_col/${resident.id}';
     final state = await _sync.getDocumentState(path);
@@ -101,28 +158,128 @@ class ResidentsRepository {
     );
   }
 
-  Future<void> deactivate(String residentId, String residentName) async {
-    final path = '$_col/$residentId';
+  /// Da de baja al residente Y libera su unidad en UN SOLO lote atómico.
+  ///
+  /// La baja implica desocupar la vivienda: se limpian los campos de unidad
+  /// del residente, se cierra el periodo vigente del historial de estadía y
+  /// la unidad vuelve a quedar disponible. Hacerlo en un lote garantiza que
+  /// nunca quede el estado a medias (residente inactivo con unidad ocupada).
+  Future<void> deactivateAndFreeUnit({
+    required ResidentModel resident,
+    required List<ResidentHistoryItem> closedHistory,
+  }) async {
+    final path = '$_col/${resident.id}';
     final state = await _sync.getDocumentState(path);
-    final patchData = {
-      'isActive': false,
-      'updatedAt': Timestamp.fromDate(DateTime.now()),
-      'updatedBy': FirebaseAuth.instance.currentUser?.uid,
-    };
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final now = Timestamp.fromDate(DateTime.now());
+
+    final mutations = <PendingSyncMutation>[
+      PendingSyncMutation.patch(
+        documentPath: path,
+        data: {
+          'isActive': false,
+          'currentPropertyId': null,
+          'currentPropertyName': null,
+          'currentLocationId': null,
+          'currentLocationName': null,
+          'stayHistory': closedHistory.map((item) => item.toMap()).toList(),
+          'updatedAt': now,
+          'updatedBy': uid,
+        },
+        expectedSyncVersion: state.syncVersion,
+      ),
+    ];
+
+    final unitMutation = await _buildFreeUnitMutation(
+      unitId: resident.currentPropertyId,
+      residentId: resident.id,
+      uid: uid,
+      now: now,
+    );
+    if (unitMutation != null) mutations.add(unitMutation);
 
     await _sync.submitBatch(
       PendingSyncBatch(
         id: _sync.generateBatchId('resident_deactivate'),
-        description: 'Dar de baja a $residentName',
+        description: 'Dar de baja a ${resident.name}',
         createdAtMillis: DateTime.now().millisecondsSinceEpoch,
-        mutations: [
-          PendingSyncMutation.patch(
-            documentPath: path,
-            data: patchData,
-            expectedSyncVersion: state.syncVersion,
-          ),
-        ],
+        mutations: mutations,
       ),
+    );
+  }
+
+  /// Quita la unidad al residente y la libera en UN SOLO lote atómico
+  /// (reemplaza al flujo anterior de dos lotes independientes).
+  Future<void> unassignUnitAtomic({
+    required ResidentModel resident,
+    required List<ResidentHistoryItem> closedHistory,
+  }) async {
+    final path = '$_col/${resident.id}';
+    final state = await _sync.getDocumentState(path);
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final now = Timestamp.fromDate(DateTime.now());
+
+    final mutations = <PendingSyncMutation>[
+      PendingSyncMutation.patch(
+        documentPath: path,
+        data: {
+          'currentPropertyId': null,
+          'currentPropertyName': null,
+          'currentLocationId': null,
+          'currentLocationName': null,
+          'stayHistory': closedHistory.map((item) => item.toMap()).toList(),
+          'updatedAt': now,
+          'updatedBy': uid,
+        },
+        expectedSyncVersion: state.syncVersion,
+      ),
+    ];
+
+    final unitMutation = await _buildFreeUnitMutation(
+      unitId: resident.currentPropertyId,
+      residentId: resident.id,
+      uid: uid,
+      now: now,
+    );
+    if (unitMutation != null) mutations.add(unitMutation);
+
+    await _sync.submitBatch(
+      PendingSyncBatch(
+        id: _sync.generateBatchId('unit_unassign'),
+        description: 'Desasignar unidad de ${resident.name}',
+        createdAtMillis: DateTime.now().millisecondsSinceEpoch,
+        mutations: mutations,
+      ),
+    );
+  }
+
+  /// Construye la mutación que libera la unidad [unitId], o `null` si no
+  /// corresponde: sin unidad asignada, unidad inexistente en la colección
+  /// `units` (catálogo base de solo lectura) u ocupada por OTRO residente.
+  Future<PendingSyncMutation?> _buildFreeUnitMutation({
+    required String? unitId,
+    required String residentId,
+    required String? uid,
+    required Timestamp now,
+  }) async {
+    if (unitId == null || unitId.isEmpty) return null;
+
+    final unitPath = '${AppConstants.unitsCollection}/$unitId';
+    final unitState = await _sync.getDocumentState(unitPath);
+    if (!unitState.exists) return null;
+
+    final occupant = unitState.data?['currentResidentId']?.toString() ?? '';
+    if (occupant.isNotEmpty && occupant != residentId) return null;
+
+    return PendingSyncMutation.patch(
+      documentPath: unitPath,
+      data: {
+        'currentResidentId': null,
+        'currentResidentName': null,
+        'updatedAt': now,
+        'updatedBy': uid,
+      },
+      expectedSyncVersion: unitState.syncVersion,
     );
   }
 
@@ -143,7 +300,10 @@ class ResidentsRepository {
     residentData['updatedBy'] = uid;
     residentData['updatedAt'] = now;
 
-    final unitData = {
+    // Si la unidad aún no existe en la colección `units` (catálogo de la app
+    // base), se materializa completa para no dejar un documento a medias.
+    final unitData = <String, dynamic>{
+      if (!unitState.exists) ...updatedUnit.toMap(),
       'currentResidentId': updatedUnit.currentResidentId,
       'currentResidentName': updatedUnit.currentResidentName,
       'updatedAt': now,

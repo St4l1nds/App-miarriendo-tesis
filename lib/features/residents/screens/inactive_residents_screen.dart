@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../models/resident_model.dart';
+import '../../units/providers/units_provider.dart';
 import '../providers/residents_provider.dart';
 import 'resident_detail_screen.dart';
 
@@ -152,11 +153,23 @@ class _InactiveResidentsScreenState extends State<InactiveResidentsScreen> {
   }
 
   void _openDetail(BuildContext context, ResidentModel resident) {
+    // Reexpone también UnitsProvider para que el detalle pueda asignar unidad.
+    UnitsProvider? unitsProvider;
+    try {
+      unitsProvider = context.read<UnitsProvider>();
+    } catch (_) {}
+
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => ChangeNotifierProvider.value(
-          value: context.read<ResidentsProvider>(),
+        builder: (_) => MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(
+              value: context.read<ResidentsProvider>(),
+            ),
+            if (unitsProvider != null)
+              ChangeNotifierProvider.value(value: unitsProvider),
+          ],
           child: ResidentDetailScreen(residentId: resident.id),
         ),
       ),
