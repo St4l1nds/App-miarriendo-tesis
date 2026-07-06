@@ -435,6 +435,13 @@ class OfflineSyncService extends ChangeNotifier with WidgetsBindingObserver {
         docsByPath['$collectionPath/$id'] = _cloneMap(doc);
       }
 
+      // 1. Ecos de lotes ya aplicados en el servidor (cubren la ventana
+      //    hasta que llega el snapshot remoto). 2. Lotes en vuelo hacia el
+      //    servidor (optimista). 3. Mutaciones en cola offline.
+      _applyEchoesToCollection(collectionPath, docsByPath);
+      for (final mutation in _inFlightMutationsForCollection(collectionPath)) {
+        _applyOverlayMutation(docsByPath, mutation);
+      }
       for (final mutation in _queuedMutationsForCollection(collectionPath)) {
         _applyOverlayMutation(docsByPath, mutation);
       }
@@ -468,6 +475,14 @@ class OfflineSyncService extends ChangeNotifier with WidgetsBindingObserver {
       int _,
     ) {
       var resolved = current == null ? null : _cloneMap(current);
+      resolved = _applyEchoToDocument(documentPath, resolved);
+      for (final mutation in _inFlightMutationsForDocument(documentPath)) {
+        resolved = _applySingleDocumentOverlay(
+          documentPath: documentPath,
+          current: resolved,
+          mutation: mutation,
+        );
+      }
       for (final mutation in _queuedMutationsForDocument(documentPath)) {
         resolved = _applySingleDocumentOverlay(
           documentPath: documentPath,
@@ -528,6 +543,10 @@ class OfflineSyncService extends ChangeNotifier with WidgetsBindingObserver {
       docsByPath['$collectionPath/$id'] = _cloneMap(doc);
     }
 
+    _applyEchoesToCollection(collectionPath, docsByPath);
+    for (final mutation in _inFlightMutationsForCollection(collectionPath)) {
+      _applyOverlayMutation(docsByPath, mutation);
+    }
     for (final mutation in _queuedMutationsForCollection(collectionPath)) {
       _applyOverlayMutation(docsByPath, mutation);
     }
@@ -538,6 +557,14 @@ class OfflineSyncService extends ChangeNotifier with WidgetsBindingObserver {
   Future<Map<String, dynamic>?> getDocument(String documentPath) async {
     var resolved = await _getRawDocument(documentPath);
 
+    resolved = _applyEchoToDocument(documentPath, resolved);
+    for (final mutation in _inFlightMutationsForDocument(documentPath)) {
+      resolved = _applySingleDocumentOverlay(
+        documentPath: documentPath,
+        current: resolved,
+        mutation: mutation,
+      );
+    }
     for (final mutation in _queuedMutationsForDocument(documentPath)) {
       resolved = _applySingleDocumentOverlay(
         documentPath: documentPath,
@@ -590,8 +617,16 @@ class OfflineSyncService extends ChangeNotifier with WidgetsBindingObserver {
   }) async {
     final startedAt = DateTime.now();
     if (isOnline) {
+      // Overlay optimista: el cambio se refleja en la UI EN ESTE INSTANTE,
+      // sin esperar los viajes de red de la transacción (offline-first:
+      // la vista local es la fuente de verdad y el servidor confirma después).
+      // Si la transacción falla o hay conflicto, el finally lo retira y la
+      // interfaz vuelve sola al estado del servidor.
+      _inFlightBatches.add(batch);
+      _bumpOverlayRevision();
       try {
-        await _applyBatch(batch);
+        final finalStates = await _applyBatch(batch);
+        _registerAppliedEchoes(finalStates);
         await _recordSyncSuccess(batch, startedAt, appliedImmediately: true);
         _markConnectionAsOnline();
         _pushEvent('${batch.description} sincronizado correctamente.');
@@ -616,6 +651,9 @@ class OfflineSyncService extends ChangeNotifier with WidgetsBindingObserver {
         } else {
           rethrow;
         }
+      } finally {
+        _inFlightBatches.remove(batch);
+        _bumpOverlayRevision();
       }
     }
 
@@ -652,7 +690,8 @@ class OfflineSyncService extends ChangeNotifier with WidgetsBindingObserver {
         final batch = _queue.first;
         final startedAt = DateTime.now();
         try {
-          await _applyBatch(batch);
+          final finalStates = await _applyBatch(batch);
+          _registerAppliedEchoes(finalStates);
           _queue.removeAt(0);
           _rebuildQueuedMutationIndexes();
           _markBatchProcessed();
@@ -708,8 +747,17 @@ class OfflineSyncService extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _applyBatch(PendingSyncBatch batch) async {
+  /// Aplica el lote en una transacción y devuelve el ESTADO FINAL que quedó
+  /// en el servidor por cada documento tocado (null = documento eliminado).
+  /// Ese estado alimenta los ecos locales de forma idempotente.
+  Future<Map<String, Map<String, dynamic>?>> _applyBatch(
+    PendingSyncBatch batch,
+  ) async {
+    var finalStatesByPath = <String, Map<String, dynamic>?>{};
     await _db.runTransaction((transaction) async {
+      // La transacción puede reintentarse: el resultado se reconstruye
+      // desde cero en cada intento.
+      finalStatesByPath = <String, Map<String, dynamic>?>{};
       final docRefsByPath = <String, DocumentReference<Map<String, dynamic>>>{};
       final initialStatesByPath = <String, _TransactionDocumentState>{};
 
@@ -801,6 +849,12 @@ class OfflineSyncService extends ChangeNotifier with WidgetsBindingObserver {
             break;
         }
       }
+
+      for (final entry in workingStatesByPath.entries) {
+        finalStatesByPath[entry.key] = entry.value.exists
+            ? _cloneMap(entry.value.data ?? <String, dynamic>{})
+            : null;
+      }
     });
 
     for (final url in batch.postCommitStorageDeleteUrls) {
@@ -808,6 +862,8 @@ class OfflineSyncService extends ChangeNotifier with WidgetsBindingObserver {
         await _storage.refFromURL(url).delete();
       } catch (_) {}
     }
+
+    return finalStatesByPath;
   }
 
   Future<void> _enqueueBatch(PendingSyncBatch batch) async {
@@ -824,6 +880,123 @@ class OfflineSyncService extends ChangeNotifier with WidgetsBindingObserver {
     final mutations = _queuedMutationsByCollectionPath[collectionPath];
     if (mutations == null) return;
     yield* mutations;
+  }
+
+  // ─── Ecos de lotes aplicados ──────────────────────────────────────────────
+  //
+  // Cuando un lote se aplica EN LÍNEA (transacción directa) no pasa por la
+  // cola, así que el overlay de mutaciones pendientes no lo refleja y la UI
+  // tendría que esperar el snapshot remoto de Firestore para ver el cambio.
+  // Los "ecos" conservan durante una ventana corta el ESTADO FINAL EXACTO
+  // que la transacción dejó en el servidor (incluido su syncVersion), y se
+  // aplican por reemplazo — idempotentes: da igual si el snapshot remoto ya
+  // llegó o no, el resultado es el mismo y no se generan falsos conflictos.
+
+  static const Duration _appliedEchoTtl = Duration(seconds: 20);
+  final Map<String, _AppliedEchoDocument> _appliedEchoesByPath = {};
+
+  /// Lotes en pleno viaje al servidor (transacción en curso). Se aplican al
+  /// overlay igual que la cola para que la UI refleje el cambio EN EL
+  /// INSTANTE de enviarlo; si la transacción falla, se retiran y la vista
+  /// vuelve sola al estado del servidor.
+  final List<PendingSyncBatch> _inFlightBatches = [];
+
+  Iterable<PendingSyncMutation> _inFlightMutationsForCollection(
+    String collectionPath,
+  ) sync* {
+    final prefix = '$collectionPath/';
+    for (final batch in _inFlightBatches) {
+      for (final mutation in batch.mutations) {
+        final path = mutation.documentPath;
+        if (path.startsWith(prefix) &&
+            !path.substring(prefix.length).contains('/')) {
+          yield mutation;
+        }
+      }
+    }
+  }
+
+  Iterable<PendingSyncMutation> _inFlightMutationsForDocument(
+    String documentPath,
+  ) sync* {
+    for (final batch in _inFlightBatches) {
+      for (final mutation in batch.mutations) {
+        if (mutation.documentPath == documentPath) yield mutation;
+      }
+    }
+  }
+
+  /// Registra el estado final de los documentos de un lote recién confirmado
+  /// en el servidor y re-emite los streams para que la UI lo refleje al
+  /// instante (null = documento eliminado).
+  void _registerAppliedEchoes(Map<String, Map<String, dynamic>?> finalStates) {
+    if (finalStates.isEmpty) return;
+    final expiresAtMillis = DateTime.now()
+        .add(_appliedEchoTtl)
+        .millisecondsSinceEpoch;
+    for (final entry in finalStates.entries) {
+      Map<String, dynamic>? data;
+      if (entry.value != null) {
+        data = _cloneMap(entry.value!);
+        // Garantiza el campo `id` que la capa de modelos usa como clave
+        // (algunos documentos, p. ej. units, no lo almacenan en el cuerpo).
+        data.putIfAbsent('id', () => entry.key.split('/').last);
+      }
+      _appliedEchoesByPath[entry.key] = _AppliedEchoDocument(
+        data: data,
+        expiresAtMillis: expiresAtMillis,
+      );
+    }
+    _pruneExpiredEchoes();
+    _bumpOverlayRevision();
+  }
+
+  void _pruneExpiredEchoes() {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    _appliedEchoesByPath.removeWhere((_, echo) => echo.expiresAtMillis <= now);
+  }
+
+  /// Aplica sobre [docsByPath] los ecos correspondientes a [collectionPath].
+  void _applyEchoesToCollection(
+    String collectionPath,
+    Map<String, Map<String, dynamic>> docsByPath,
+  ) {
+    _pruneExpiredEchoes();
+    final prefix = '$collectionPath/';
+    for (final entry in _appliedEchoesByPath.entries) {
+      final path = entry.key;
+      if (!path.startsWith(prefix) ||
+          path.substring(prefix.length).contains('/')) {
+        continue;
+      }
+      final data = entry.value.data;
+      if (data == null) {
+        docsByPath.remove(path);
+      } else {
+        // Server Wins también aquí: si el snapshot ya trae una versión MÁS
+        // NUEVA (otro dispositivo escribió después), el eco no la tapa.
+        final rawVersion = extractSyncVersion(docsByPath[path]);
+        if (rawVersion > extractSyncVersion(data)) continue;
+        docsByPath[path] = _cloneMap(data);
+      }
+    }
+  }
+
+  /// Devuelve el estado del eco para [documentPath], o el estado [fallback]
+  /// si no hay eco vigente.
+  Map<String, dynamic>? _applyEchoToDocument(
+    String documentPath,
+    Map<String, dynamic>? fallback,
+  ) {
+    _pruneExpiredEchoes();
+    final echo = _appliedEchoesByPath[documentPath];
+    if (echo == null) return fallback;
+    if (echo.data == null) return null;
+    // No tapar una versión más nueva llegada del servidor (Server Wins).
+    if (extractSyncVersion(fallback) > extractSyncVersion(echo.data)) {
+      return fallback;
+    }
+    return _cloneMap(echo.data!);
   }
 
   Iterable<PendingSyncMutation> _queuedMutationsForDocument(
@@ -2332,4 +2505,17 @@ class DataResetReport {
         'byCollection: $deletedByCollection, '
         'errors: $errorsByCollection)';
   }
+}
+
+/// Eco local de un documento YA confirmado en el servidor: guarda el estado
+/// final exacto que dejó la transacción (null = eliminado) hasta que llegue
+/// el snapshot remoto o expire su ventana de vida.
+class _AppliedEchoDocument {
+  final Map<String, dynamic>? data;
+  final int expiresAtMillis;
+
+  const _AppliedEchoDocument({
+    required this.data,
+    required this.expiresAtMillis,
+  });
 }
